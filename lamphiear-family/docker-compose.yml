@@ -26,6 +26,14 @@ services:
     depends_on:
       - site
 
+  # Optional: live coop video. Start with: docker compose --profile cameras up -d
+  go2rtc:
+    image: alexxit/go2rtc
+    restart: unless-stopped
+    profiles: ["cameras"]
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
+
 volumes:
   site_data:
   caddy_data:

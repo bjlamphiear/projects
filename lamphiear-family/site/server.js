@@ -66,58 +66,8 @@ app.get('/api/links', (req, res) => {
 
 app.post('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }));
 
-// ---------- chicken coop ----------
-const COOP_FILE = 'coop.json';
-const COOP_MAX_AGE_MS = 7 * 24 * 3600 * 1000; // keep a week of readings
-const SNAPSHOT_FILE = path.join(DATA_DIR, 'coop-latest.jpg');
-let coop = load(COOP_FILE, { readings: [] });
-
-app.post('/api/coop/reading', requireCoopKey, (req, res) => {
-  const body = req.body || {};
-  const reading = { t: Date.now() };
-  // Accept any flat numeric / short string / boolean fields the ESP32 sends.
-  for (const [k, v] of Object.entries(body)) {
-    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(k)) continue;
-    if (typeof v === 'number' && Number.isFinite(v)) reading[k] = v;
-    else if (typeof v === 'boolean') reading[k] = v;
-    else if (typeof v === 'string' && v.length <= 40) reading[k] = v;
-  }
-  const cutoff = Date.now() - COOP_MAX_AGE_MS;
-  coop.readings = coop.readings.filter((r) => r.t >= cutoff);
-  coop.readings.push(reading);
-  save(COOP_FILE, coop);
-  res.json({ ok: true });
-});
-
-app.post(
-  '/api/coop/snapshot',
-  requireCoopKey,
-  express.raw({ type: ['image/jpeg', 'application/octet-stream'], limit: '2mb' }),
-  (req, res) => {
-    if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'Send a JPEG body' });
-    if (req.body[0] !== 0xff || req.body[1] !== 0xd8) return res.status(400).json({ error: 'Not a JPEG' });
-    fs.writeFileSync(SNAPSHOT_FILE + '.tmp', req.body);
-    fs.renameSync(SNAPSHOT_FILE + '.tmp', SNAPSHOT_FILE);
-    res.json({ ok: true });
-  }
-);
-
-app.get('/api/coop', (req, res) => {
-  const hours = Math.min(Math.max(Number(req.query.hours) || 24, 1), 168);
-  const since = Date.now() - hours * 3600 * 1000;
-  const history = coop.readings.filter((r) => r.t >= since);
-  let snapshotAt = null;
-  try {
-    snapshotAt = fs.statSync(SNAPSHOT_FILE).mtimeMs;
-  } catch {}
-  res.json({ latest: coop.readings[coop.readings.length - 1] || null, history, snapshotAt });
-});
-
-app.get('/api/coop/snapshot.jpg', (req, res) => {
-  if (!fs.existsSync(SNAPSHOT_FILE)) return res.status(404).end();
-  res.set('Cache-Control', 'no-store');
-  res.sendFile(SNAPSHOT_FILE);
-});
+// ---------- chicken coop (see coop.js) ----------
+require('./coop')(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR });
 
 // ---------- Super Bowl squares ----------
 const SQUARES_FILE = 'squares.json';

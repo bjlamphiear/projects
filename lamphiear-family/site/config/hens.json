@@ -1,0 +1,29 @@
+[
+  {
+    "id": "henrietta",
+    "name": "Henrietta",
+    "breed": "Buff Orpington",
+    "eggColor": "brown",
+    "nickname": "The Boss",
+    "bio": "Replace this with your real hens: edit site/config/hens.json. Put a photo in site/config/hens/ and set \"photo\" to its file name.",
+    "photo": ""
+  },
+  {
+    "id": "pepper",
+    "name": "Pepper",
+    "breed": "Barred Plymouth Rock",
+    "eggColor": "light brown",
+    "nickname": "First to the feeder",
+    "bio": "Example hen. Egg colors that get a matching dot: white, cream, tinted, light brown, brown, dark brown, blue, green, olive.",
+    "photo": ""
+  },
+  {
+    "id": "skye",
+    "name": "Skye",
+    "breed": "Easter Egger",
+    "eggColor": "blue",
+    "nickname": "Lap chicken",
+    "bio": "Example hen.",
+    "photo": ""
+  }
+]

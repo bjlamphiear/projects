@@ -1,0 +1,10 @@
+# go2rtc: connects to each coop camera once and re-streams it to every viewer.
+# Name each stream, then use the same name in site/config/coop.json.
+streams:
+  # A typical Wi-Fi/PoE camera with RTSP (Reolink, Amcrest, Tapo, Wyze with RTSP firmware...):
+  # run: rtsp://USER:PASSWORD@192.168.1.60:554/h264Preview_01_main
+  # An ESP32-CAM running the stock CameraWebServer sketch (low quality, but works):
+  # inside: http://192.168.1.61:81/stream
+
+api:
+  listen: ":1984"

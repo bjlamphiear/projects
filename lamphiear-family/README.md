@@ -5,7 +5,8 @@ The family's front door. One small app serves three pages, and Caddy puts everyt
 | URL | What |
 |---|---|
 | `https://lamphiearfamily.com` | Homepage with links to everything (edit `site/config/links.json`) |
-| `https://lamphiearfamily.com/chickens/` | Live coop dashboard fed by an ESP32 |
+| `https://lamphiearfamily.com/chickens/` | Live coop cam: feed the hens, lights, sensors, hen profiles |
+| `https://cam.lamphiearfamily.com` | Coop video streams (go2rtc, optional) |
 | `https://lamphiearfamily.com/squares/` | Super Bowl squares boards |
 | `https://photos.lamphiearfamily.com` | Immich |
 | `https://media.lamphiearfamily.com` | Jellyfin |
@@ -15,9 +16,12 @@ The family's front door. One small app serves three pages, and Caddy puts everyt
 lamphiear-family/
 ├── docker-compose.yml       # site + Caddy
 ├── Caddyfile                # domains, subdomains, old-domain redirects
+├── go2rtc.yaml              # coop cameras (optional)
 ├── .env.example             # copy to .env
 ├── site/                    # Node app (homepage, chickens, squares)
 │   ├── config/links.json    # homepage links: edit this
+│   ├── config/coop.json     # coop location, cameras, feeding rules
+│   ├── config/hens.json     # your hens (photos go in config/hens/)
 │   └── public/              # the pages
 └── esp32/coop_sensor/       # Arduino sketch for the coop
 ```
@@ -59,24 +63,56 @@ Forward ports **80 and 443** on your router to this server. Caddy gets the certi
 
 **Add a link to the homepage:** edit `site/config/links.json` and refresh the page. No restart is needed. For a new app that needs its own subdomain, also add a block to `Caddyfile`, then run `docker compose restart caddy`.
 
-**Back up:** the `site_data` Docker volume holds the squares boards and coop history.
+**Back up:** the `site_data` Docker volume holds the squares boards, coop history, feed ledger and egg log.
 
 ## 3. Chicken coop page
 
-The ESP32 POSTs a small JSON reading every few minutes. The page shows the latest values, a temperature and humidity chart (24 hours, 3 days, or 7 days), and an "offline" badge if the coop goes quiet for 20 minutes or more.
+An interactive coop page, inspired by live chicken cams like bradycoop.com:
 
-**Starter sketch:** `esp32/coop_sensor/coop_sensor.ino` (DHT22 temp/humidity + reed switch on the door). Set your Wi-Fi, the server's LAN IP, and the same `COOP_API_KEY` as in `.env`, then flash it from the Arduino IDE.
+- **Live cameras** with a tab for each camera (the run, inside the coop, the nest box…).
+- **FEED 'EM!** drops real treats through a servo on the ESP32. The limits are set in `config/coop.json`:
+  - only between sunrise and sunset at the coop's location
+  - a wait between feeds
+  - a daily limit per person
+  - a daily limit for the whole flock
+  - an optional **family code**, so only family can feed
+- **💡 Lights!** turns the coop light on for a few seconds.
+- **Feed counter, recent feeds and the Hall of Feed:** who fed the ladies most this month and all time.
+- **Coop conditions:** temperature, humidity, door and more, with a chart (24 hours, 3 days or 7 days).
+- **Meet the ladies:** a card for each hen (photo, breed, egg color, bio), plus a **laying ladder**. You log eggs from the page in Admin mode with one tap per hen.
 
-**Send any fields you like.** Known names get friendly labels: `tempF`/`tempC`, `humidity`, `door`, `light`, `waterLevel`, `feedLevel`, `eggsToday`, `heater`, `outsideTempF`, `rssi`. Any other field shows up with its raw name.
+The buttons only work while the ESP32 is online. The page shows "Coop online" or "Coop offline".
 
-```bash
-# Test without hardware:
-curl -X POST http://<server-ip>:3000/api/coop/reading \
-  -H "Content-Type: application/json" -H "X-Coop-Key: <COOP_API_KEY>" \
-  -d '{"tempF": 41.5, "humidity": 63, "door": "Closed", "eggsToday": 4}'
-```
+### Set it up
 
-**Camera:** an ESP32-CAM can POST a JPEG to `/api/coop/snapshot` with the same `X-Coop-Key` header and `Content-Type: image/jpeg`. The page shows the newest one:
+1. **`site/config/coop.json`:** set the coop's `lat`/`lon` and `timezone` (they're used for sunrise and sunset), the feeding limits, and `familyCode` if you want one.
+2. **`site/config/hens.json`:** replace the example hens with yours. Put photos in `site/config/hens/` and set `"photo": "pepper.jpg"`.
+3. **ESP32:** flash `esp32/coop_sensor/coop_sensor.ino`. It sends sensor readings every 5 minutes and checks with the server every 2 seconds for feed and light jobs. Set your Wi-Fi, the server's LAN IP and `COOP_API_KEY`. The top of the file shows the wiring:
+   - DHT22 → GPIO 4
+   - door reed switch → GPIO 27
+   - feeder servo → GPIO 18
+   - light relay → GPIO 26
+4. **Tune the feeder:** change `SERVO_OPEN` and `FEED_OPEN_MS` until one press drops the amount you want.
+
+### Cameras
+
+There are three camera types for `coop.json` → `cameras`:
+
+| type | Use for | Example |
+|---|---|---|
+| `iframe` | Real live video through **go2rtc** (recommended) | `{"id":"run","name":"Run","type":"iframe","url":"https://cam.lamphiearfamily.com/stream.html?src=run&mode=mse"}` |
+| `mjpeg` | A direct MJPEG stream URL | `{"id":"nest","name":"Nest box","type":"mjpeg","url":"https://cam.lamphiearfamily.com/api/stream.mjpeg?src=nest"}` |
+| `snapshot` | Still photos an ESP32-CAM POSTs to the site (refreshes every 10 s) | `{"id":"coop","name":"Coop","type":"snapshot"}` |
+
+**Live video:** don't point viewers straight at a camera, because a cheap camera or an ESP32-CAM chokes with more than one or two viewers. Instead:
+
+1. Add the cameras to `go2rtc.yaml`.
+2. Run `docker compose --profile cameras up -d`. go2rtc connects to each camera once and serves the stream to everyone.
+3. Caddy publishes it at `cam.lamphiearfamily.com`, with only the viewer pages exposed.
+
+An inexpensive RTSP camera (Reolink, Tapo, Amcrest…) gives far better video and night vision than an ESP32-CAM. Keep the ESP32 for the feeder, lights and sensors.
+
+**Snapshot camera (ESP32-CAM):** POST a JPEG to `/api/coop/snapshot` with the `X-Coop-Key` header:
 
 ```cpp
 camera_fb_t *fb = esp_camera_fb_get();
@@ -88,6 +124,21 @@ http.POST(fb->buf, fb->len);
 http.end();
 esp_camera_fb_return(fb);
 ```
+
+### Sensor fields
+
+Any field the ESP32 sends shows up on the page. These names get friendly labels: `tempF`/`tempC`, `humidity`, `outsideTempF`, `door`, `waterLevel`, `feedLevel`, `light`, `heater`, `rssi`.
+
+```bash
+# Test without hardware:
+curl -X POST http://<server-ip>:3000/api/coop/reading \
+  -H "Content-Type: application/json" -H "X-Coop-Key: <COOP_API_KEY>" \
+  -d '{"tempF": 41.5, "humidity": 63, "door": "Closed"}'
+```
+
+### Ideas for later
+
+Chat, sign-in accounts, polls and camera steering are all possible additions. They're left out for now to keep it simple and safe to run from home.
 
 ## 4. Super Bowl squares
 

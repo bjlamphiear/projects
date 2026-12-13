@@ -19,6 +19,16 @@ media.{$DOMAIN} {
 	reverse_proxy {$JELLYFIN_UPSTREAM}
 }
 
+# Coop video (go2rtc). Only the viewer pages and streams are public;
+# go2rtc's admin pages stay private.
+cam.{$DOMAIN} {
+	@viewer path /stream.html /video-rtc.js /video-stream.js /api/ws /api/webrtc /api/frame.jpeg /api/stream.mjpeg
+	handle @viewer {
+		reverse_proxy go2rtc:1984
+	}
+	respond 404
+}
+
 # Add more apps the same way, e.g.:
 # requests.{$DOMAIN} {
 # 	reverse_proxy host.docker.internal:5055

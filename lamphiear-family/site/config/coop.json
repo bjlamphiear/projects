@@ -1,0 +1,20 @@
+{
+  "name": "The Lamphiear Coop",
+  "location": { "lat": 39.74, "lon": -104.99, "timezone": "America/Denver" },
+  "cameras": [
+    { "id": "coop", "name": "Coop", "type": "snapshot" }
+  ],
+  "feeding": {
+    "enabled": true,
+    "sunriseToSunset": true,
+    "cooldownSeconds": 60,
+    "perPersonPerDay": 2,
+    "flockPerDay": 25,
+    "familyCode": ""
+  },
+  "lights": {
+    "enabled": true,
+    "seconds": 5,
+    "cooldownSeconds": 15
+  }
+}
