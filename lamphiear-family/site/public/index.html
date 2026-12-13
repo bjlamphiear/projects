@@ -4,47 +4,128 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Lamphiear Family</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
   <link rel="stylesheet" href="/style.css">
   <style>
-    .hero { text-align: center; padding: 40px 0 28px; }
-    .hero .house { font-size: 56px; line-height: 1; }
-    .hero h1 { font-size: clamp(32px, 6vw, 48px); margin-top: 12px; }
-    .hero .sub { font-size: 18px; }
-    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 820px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 480px) { .tiles { gap: 10px; } }
-    .bigtile {
-      --c: var(--accent);
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      text-align: center; text-decoration: none; color: inherit; min-height: 190px; padding: 22px 14px;
-      background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--c); border-radius: var(--radius);
-      transition: transform .12s, box-shadow .12s;
+    /* The whole page is one dive: bright surface at the top, the deep dark at the bottom. */
+    body {
+      background: linear-gradient(180deg,
+        #4aa8db 0, #4aa8db 640px, #1f7fbe 1150px, #0b4a80 32%, #06305a 46%, #031c3a 62%, #010d1f 80%, #000308 100%);
+      color: #eaf6ff; overflow-x: hidden;
     }
-    a.bigtile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--c) 60%, transparent); }
-    .bigtile .icon { font-size: 52px; line-height: 1; margin-bottom: 6px; }
-    .bigtile .name { font-size: 20px; font-weight: 750; }
-    .bigtile .desc { color: var(--muted); font-size: 14px; }
-    .bigtile.soon { opacity: .6; cursor: default; padding-top: 34px; }
-    .bigtile .soonTag { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-    @media (max-width: 480px) { .bigtile { min-height: 150px; } .bigtile .icon { font-size: 40px; } .bigtile .name { font-size: 17px; } .bigtile .desc { display: none; } }
+    .dive { position: relative; min-height: 100vh; }
+
+    /* ---- surface ---- */
+    .surface { position: relative; height: 640px; text-align: center; color: #06304f; background: linear-gradient(180deg, #9ad9f5 0, #6cc3ec 85%, #5bb8e6 100%); }
+    .sun { position: absolute; top: 46px; right: 12%; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, #fff7c2 0, #ffe36e 60%, rgba(255, 227, 110, 0) 72%); }
+    .cloud { position: absolute; background: #fff; border-radius: 999px; opacity: .85; filter: blur(.3px); }
+    .cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+    .cloud.c1 { top: 90px; left: 9%; width: 130px; height: 34px; animation: drift 60s linear infinite; }
+    .cloud.c2 { top: 150px; left: 64%; width: 90px; height: 26px; animation: drift 80s linear infinite reverse; }
+    .cloud::before { width: 54%; height: 160%; left: 12%; top: -70%; }
+    .cloud::after { width: 40%; height: 130%; right: 12%; top: -45%; }
+    @keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+    .surface .house { font-size: 64px; line-height: 1; padding-top: 140px; }
+    .surface h1 { font-size: clamp(34px, 7vw, 60px); margin: 10px 0 6px; letter-spacing: -0.02em; color: #062b47; }
+    .surface .sub { color: #0d4a72; font-size: 18px; margin: 0 auto; max-width: 560px; padding: 0 16px; }
+    .surface .hint { margin-top: 34px; font-weight: 700; color: #0d4a72; animation: nudge 2s ease-in-out infinite; }
+    @keyframes nudge { 50% { transform: translateY(8px); } }
+    .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; width: 100%; }
+    .waves path { animation: sway 7s ease-in-out infinite alternate; }
+    .waves path + path { animation-duration: 9s; }
+    @keyframes sway { from { transform: translateX(-30px); } to { transform: translateX(0); } }
+
+    /* ---- depth meter ---- */
+    .meter {
+      position: fixed; left: 18px; top: 50%; transform: translateY(-50%); z-index: 5; text-align: left;
+      font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .3s;
+    }
+    .meter .m { font-size: 26px; font-weight: 800; }
+    .meter .zone { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; opacity: .75; }
+    .meter.atSurface { opacity: 0; }
+    @media (max-width: 700px) { .meter { top: auto; bottom: 14px; left: 14px; transform: none; display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(1, 16, 34, .72); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .15); } .meter .m { font-size: 17px; } .meter .zone { font-size: 10px; } }
+
+    /* ---- the stops on the way down ---- */
+    .stops { position: relative; max-width: 820px; margin: 0 auto; padding: 120px 20px 0; }
+    @media (min-width: 701px) and (max-width: 1180px) { .stops { padding-left: 170px; } }
+    .stop { position: relative; display: flex; margin-bottom: 340px; }
+    .stop:nth-child(even) { justify-content: flex-end; }
+    .stop .depthTag { position: absolute; top: -26px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
+    .stop:nth-child(even) .depthTag { right: 0; }
+    .creature {
+      --c: #4fd1e8;
+      width: min(380px, 88vw); text-decoration: none; color: inherit; display: block; text-align: center;
+      padding: 28px 22px 24px; border-radius: 28px;
+      background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 0 0 0 transparent;
+      opacity: 0; transform: translateY(40px); transition: opacity .8s, transform .8s, box-shadow .3s;
+    }
+    .creature.seen { opacity: 1; transform: none; }
+    a.creature:hover { box-shadow: 0 0 40px -6px var(--c); border-color: var(--c); }
+    .creature .icon { font-size: 72px; line-height: 1; display: inline-block; animation: bob 5s ease-in-out infinite; }
+    .stop:nth-child(odd) .creature .icon { animation-delay: -2.5s; }
+    @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
+    .creature .name { font-size: 26px; font-weight: 800; margin-top: 12px; }
+    .creature .desc { opacity: .75; margin-top: 4px; }
+    .creature .go { display: inline-block; margin-top: 14px; font-weight: 700; color: color-mix(in srgb, var(--c) 45%, white); }
+    /* deeper stops glow like they make their own light */
+    .creature.deep { background: rgba(0, 0, 0, .25); border-color: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 34px -12px var(--c); }
+    .creature.deep .icon { filter: drop-shadow(0 0 14px var(--c)); }
+    .creature.soon { cursor: default; }
+    .creature.soon .icon { filter: grayscale(.7); opacity: .65; }
+    .creature.soon .go { color: rgba(255, 255, 255, .55); }
+
+    /* ---- sea floor ---- */
+    .floor { position: relative; text-align: center; padding: 80px 20px 60px; }
+    .floor .sand { position: absolute; inset: auto 0 0 0; height: 120px; background: radial-gradient(120% 100% at 50% 100%, #1a1710 0, #0c0a06 50%, transparent 70%); }
+    .floor p { position: relative; opacity: .7; }
+    .floor button { position: relative; background: transparent; border-color: rgba(255, 255, 255, .35); color: #eaf6ff; }
+
+    /* ---- bubbles ---- */
+    .bubble { position: fixed; bottom: -20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .08); pointer-events: none; z-index: 1; animation: rise linear forwards; }
+    @keyframes rise { to { transform: translate(var(--dx), -110vh); opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .creature { opacity: 1; transform: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="hero">
+  <div class="dive">
+    <section class="surface">
+      <div class="sun"></div>
+      <div class="cloud c1"></div><div class="cloud c2"></div>
       <div class="house">🏡</div>
       <h1 id="title">The Lamphiear Family</h1>
       <p class="sub" id="subtitle"></p>
-    </div>
-    <div class="tiles" id="tiles"></div>
-    <div id="sections"></div>
-    <p class="error" id="err"></p>
-    <footer>LamphiearFamily.com</footer>
+      <div class="hint">Scroll down to dive in ↓</div>
+      <svg class="waves" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 30 Q 60 10 160 30 T 360 30 T 560 30 T 760 30 T 960 30 T 1160 30 T 1360 30 V70 H-40Z" fill="#5bb8e6" opacity=".7"/>
+        <path d="M-40 42 Q 80 24 200 42 T 440 42 T 680 42 T 920 42 T 1160 42 T 1400 42 V70 H-40Z" fill="#4aa8db"/>
+      </svg>
+    </section>
+
+    <div class="meter atSurface" id="meter" aria-hidden="true"><div class="m" id="meters">0 m</div><div class="zone" id="zone">Surface</div></div>
+
+    <section class="stops" id="stops"></section>
+
+    <section class="floor">
+      <div class="sand"></div>
+      <p id="bottom">You made it to the bottom.</p>
+      <button onclick="scrollTo({ top: 0, behavior: 'smooth' })">↑ Swim back up</button>
+    </section>
   </div>
+  <p class="error" id="err" style="text-align: center;"></p>
+
   <script>
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const ext = (u) => /^https?:/.test(u) ? ' target="_blank" rel="noopener"' : '';
+    const MAX_DEPTH = 4000; // metres at the very bottom of the page
+    const ZONES = [[0, 'Sunlit shallows'], [200, 'Twilight waters'], [1000, 'The midnight deep'], [3000, 'The abyss']];
+    const zoneAt = (m) => ZONES.filter(([d]) => m >= d).pop()[1];
+    let stopDepths = [];
+
     fetch('/api/links')
       .then((r) => r.json())
       .then((cfg) => {
@@ -52,23 +133,61 @@
         document.getElementById('title').textContent = cfg.title || 'The Lamphiear Family';
         document.title = cfg.title || document.title;
         document.getElementById('subtitle').textContent = cfg.subtitle || '';
-        document.getElementById('tiles').innerHTML = (cfg.tiles || []).map((t) => {
-          const inner = `<span class="icon">${esc(t.icon || '🔗')}</span><span class="name">${esc(t.name)}</span><span class="desc">${esc(t.description || '')}</span>`;
-          const style = t.color ? ` style="--c:${esc(t.color)}"` : '';
-          return t.url
-            ? `<a class="bigtile" href="${esc(t.url)}"${ext(t.url)}${style}>${inner}</a>`
-            : `<div class="bigtile soon"${style}><span class="soonTag">Coming soon</span>${inner}</div>`;
+        const tiles = cfg.tiles || [];
+        document.getElementById('stops').innerHTML = tiles.map((t, i) => {
+          const deep = i >= Math.floor(tiles.length / 2);
+          const cls = 'creature' + (deep ? ' deep' : '') + (t.url ? '' : ' soon');
+          const style = t.color ? ` style="--c:${esc(t.glow || t.color)}"` : '';
+          const ext = /^https?:/.test(t.url || '') ? ' target="_blank" rel="noopener"' : '';
+          const inner = `<span class="icon">${esc(t.icon || '🔗')}</span>
+            <div class="name">${esc(t.name)}</div>
+            <div class="desc">${esc(t.description || '')}</div>
+            <span class="go">${t.url ? 'Dive in →' : 'Coming soon'}</span>`;
+          return `<div class="stop"><span class="depthTag" data-i="${i}"></span>${
+            t.url ? `<a class="${cls}" href="${esc(t.url)}"${ext}${style}>${inner}</a>` : `<div class="${cls}"${style}>${inner}</div>`
+          }</div>`;
         }).join('');
-        // Optional extra links below the tiles
-        document.getElementById('sections').innerHTML = (cfg.sections || []).map((s) => `
-          <h2>${esc(s.name)}</h2>
-          <div class="grid">${(s.links || []).map((l) => `
-            <a class="card tile" href="${esc(l.url)}"${ext(l.url)}>
-              <span class="icon">${esc(l.icon || '🔗')}</span>
-              <span><div class="name">${esc(l.name)}</div><div class="desc">${esc(l.description || '')}</div></span>
-            </a>`).join('')}</div>`).join('');
+        // Reveal each stop as you swim past it
+        const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.25 });
+        document.querySelectorAll('.creature').forEach((el) => io.observe(el));
+        requestAnimationFrame(() => { labelDepths(); updateMeter(); });
       })
       .catch((e) => (document.getElementById('err').textContent = e.message));
+
+    function depthAtY(y) {
+      const surface = document.querySelector('.surface').offsetHeight - 40;
+      const total = document.documentElement.scrollHeight - surface;
+      const f = Math.min(1, Math.max(0, (y - surface) / total));
+      return Math.round(Math.pow(f, 1.6) * MAX_DEPTH); // deeper parts go by faster, like a real dive
+    }
+    function labelDepths() {
+      document.querySelectorAll('.depthTag').forEach((tag) => {
+        const y = tag.getBoundingClientRect().top + scrollY;
+        tag.textContent = '— ' + depthAtY(y).toLocaleString() + ' m';
+      });
+      document.getElementById('bottom').textContent = `You made it to the bottom: ${MAX_DEPTH.toLocaleString()} m down.`;
+    }
+    function updateMeter() {
+      const m = depthAtY(scrollY + innerHeight / 2);
+      document.getElementById('meters').textContent = m.toLocaleString() + ' m';
+      document.getElementById('zone').textContent = zoneAt(m);
+      document.getElementById('meter').classList.toggle('atSurface', m <= 0);
+    }
+    addEventListener('scroll', updateMeter, { passive: true });
+    addEventListener('resize', () => { labelDepths(); updateMeter(); });
+
+    // A few bubbles drifting up
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => {
+        if (document.hidden || scrollY < 300) return;
+        const b = document.createElement('span');
+        const size = 4 + Math.random() * 12;
+        b.className = 'bubble';
+        b.style.cssText = `left:${Math.random() * 100}vw;width:${size}px;height:${size}px;--dx:${(Math.random() - 0.5) * 60}px;animation-duration:${6 + Math.random() * 6}s`;
+        document.body.appendChild(b);
+        b.addEventListener('animationend', () => b.remove());
+      }, 700);
+    }
   </script>
 </body>
 </html>

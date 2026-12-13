@@ -1,40 +1,32 @@
 :root {
-  --bg: #f7f4ee;
-  --card: #ffffff;
-  --text: #22201c;
-  --muted: #6d675d;
-  --line: #e4ded3;
-  --accent: #2f6b4f;
-  --accent-soft: #e3efe8;
-  --warn: #b5541c;
+  /* Deep-water palette shared by every page */
+  --bg: #04213f;
+  --card: rgba(255, 255, 255, .06);
+  --text: #eaf6ff;
+  --muted: #8fb4d1;
+  --line: rgba(255, 255, 255, .13);
+  --accent: #4fd1e8;
+  --accent-soft: rgba(79, 209, 232, .14);
+  --on-accent: #032036;
+  --warn: #ff8a65;
   --win: #f2c14e;
-  --radius: 14px;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171614;
-    --card: #22211e;
-    --text: #efebe4;
-    --muted: #a39d92;
-    --line: #36342f;
-    --accent: #6fbf95;
-    --accent-soft: #24362c;
-    --warn: #f08a4b;
-    --win: #8a6d1f;
-  }
+  --radius: 16px;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  background: linear-gradient(180deg, #0b4a80 0, #06305a 420px, #031c3a 1200px, #010d1f 100%) fixed;
+  background-color: #010d1f;
   color: var(--text);
+  min-height: 100vh;
 }
 a { color: var(--accent); }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 header.top a.home { text-decoration: none; color: var(--muted); font-size: 14px; }
+header.top a.home::before { content: "🌊 "; }
 h1 { font-size: 32px; line-height: 1.15; margin: 8px 0 4px; letter-spacing: -0.01em; }
 h2 { font-size: 18px; margin: 32px 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .sub { color: var(--muted); margin: 0 0 8px; }
@@ -44,9 +36,10 @@ h2 { font-size: 18px; margin: 32px 0 12px; color: var(--muted); font-weight: 600
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 18px;
+  backdrop-filter: blur(4px);
 }
 a.tile { display: flex; gap: 14px; align-items: flex-start; text-decoration: none; color: inherit; transition: transform .12s, border-color .12s; }
-a.tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+a.tile:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 30px -10px var(--accent); }
 .tile .icon { font-size: 28px; line-height: 1; }
 .tile .name { font-weight: 650; }
 .tile .desc { color: var(--muted); font-size: 14px; }
@@ -58,20 +51,20 @@ a.tile:hover { transform: translateY(-2px); border-color: var(--accent); }
 .pill.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
 button, .btn {
   font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--accent);
-  background: var(--accent); color: #fff; padding: 8px 14px; font-weight: 600; text-decoration: none; display: inline-block;
+  background: var(--accent); color: var(--on-accent); padding: 8px 14px; font-weight: 600; text-decoration: none; display: inline-block;
 }
 button.secondary { background: transparent; color: var(--accent); }
 button.danger { background: transparent; color: var(--warn); border-color: var(--warn); }
 button:disabled { opacity: .5; cursor: default; }
 input, select, textarea {
   font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--bg); color: var(--text); width: 100%;
+  background: rgba(0, 0, 0, .25); color: var(--text); width: 100%;
 }
 label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 .row > * { flex: 1 1 140px; }
 .error { color: var(--warn); font-weight: 600; }
 footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align: center; }
-dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); max-width: 380px; width: 92vw; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: #062b4f; color: var(--text); max-width: 380px; width: 92vw; }
 dialog::backdrop { background: rgba(0,0,0,.4); }
 [hidden] { display: none !important; }

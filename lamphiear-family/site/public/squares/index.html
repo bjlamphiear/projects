@@ -52,7 +52,7 @@
             <div class="desc">${esc(g.teams.top)} vs ${esc(g.teams.side)} · ${fmtMoney(g.price)}/square</div>
             <div class="desc">${g.claimed}/100 taken · ${g.locked ? 'Locked' : 'Open'}</div></span>
           </a>`).join('')
-        : '<p class="muted">No boards yet.' + (Admin.on ? '' : ' Ask the admin to create one.') + '</p>';
+        : '<p class="muted" style="grid-column: 1 / -1;">No boards yet.' + (Admin.on ? '' : ' Ask the admin to create one.') + '</p>';
     }
     function showAdmin() {
       document.getElementById('create').hidden = !Admin.on;

@@ -61,11 +61,13 @@ docker compose up -d --build
 
 Forward ports **80 and 443** on your router to this server. Caddy gets the certificates by itself on first start; watch with `docker compose logs -f caddy`.
 
-**Add a link to the homepage:** edit `site/config/links.json` and refresh the page. No restart is needed. For a new app that needs its own subdomain, also add a block to `Caddyfile`, then run `docker compose restart caddy`.
+**Homepage:** one long ocean "dive". It starts at a sunny surface, a depth meter counts down as you scroll, and each place you can go appears deeper in the water. The places come from `tiles` in `site/config/links.json` (name, description, url, icon, color), shown in the order listed. A tile with an empty `"url"` shows as **Coming soon**; Cookbook and Groceries start that way. Edit the file and refresh the page; no restart is needed. For a new app that needs its own subdomain, also add a block to `Caddyfile`, then run `docker compose restart caddy`.
 
 **Back up:** the `site_data` Docker volume holds the squares boards, coop history, feed ledger and egg log.
 
 ## 3. Chicken coop page
+
+> **Right now the coop page is in "coming soon" mode.** In `config/coop.json`, `cameras` is empty and `feeding`/`lights` are disabled, and `config/hens.json` is empty, so nothing real is connected or exposed. The page shows friendly placeholders until you're ready.
 
 An interactive coop page, inspired by live chicken cams like bradycoop.com:
 

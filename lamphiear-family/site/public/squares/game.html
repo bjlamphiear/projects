@@ -16,13 +16,13 @@
       font-size: clamp(9px, 1.35vw, 13px); line-height: 1.1; padding: 2px; overflow: hidden; word-break: break-word;
       background: var(--card); border: 1px solid var(--line); position: relative;
     }
-    .cell.head { background: var(--accent); color: #fff; font-weight: 700; font-size: clamp(13px, 2vw, 20px); border: 0; }
+    .cell.head { background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: clamp(13px, 2vw, 20px); border: 0; }
     .cell.corner { background: transparent; border: 0; }
     .cell.open { cursor: pointer; color: var(--muted); }
     .cell.open:hover { border-color: var(--accent); background: var(--accent-soft); }
     .cell.mine { background: var(--accent-soft); border-color: var(--accent); font-weight: 650; }
     .cell.admin { cursor: pointer; }
-    .cell.win { background: var(--win); border-color: var(--win); font-weight: 700; color: var(--text); }
+    .cell.win { background: var(--win); border-color: var(--win); font-weight: 700; color: #1d1500; box-shadow: 0 0 18px -2px var(--win); }
     .cell .q { position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; }
     .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
     .adminPanel { margin-top: 24px; border-color: var(--accent); }
