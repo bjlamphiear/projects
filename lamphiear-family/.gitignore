@@ -1,0 +1,5 @@
+.env
+site/node_modules
+site/data
+caddy_data
+caddy_config

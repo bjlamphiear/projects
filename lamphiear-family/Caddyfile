@@ -1,0 +1,37 @@
+# Caddy gets and renews HTTPS certificates automatically for every name below.
+{
+	email {$ACME_EMAIL}
+}
+
+# Homepage, chickens, and squares
+{$DOMAIN}, www.{$DOMAIN} {
+	encode gzip
+	reverse_proxy site:3000
+}
+
+# Immich
+photos.{$DOMAIN} {
+	reverse_proxy {$IMMICH_UPSTREAM}
+}
+
+# Jellyfin
+media.{$DOMAIN} {
+	reverse_proxy {$JELLYFIN_UPSTREAM}
+}
+
+# Add more apps the same way, e.g.:
+# requests.{$DOMAIN} {
+# 	reverse_proxy host.docker.internal:5055
+# }
+
+# --- Old domain: send everyone to the new one ---
+# List each old subdomain you used so old bookmarks and shared links keep working.
+{$OLD_DOMAIN}, www.{$OLD_DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+photos.{$OLD_DOMAIN} {
+	redir https://photos.{$DOMAIN}{uri} permanent
+}
+media.{$OLD_DOMAIN} {
+	redir https://media.{$DOMAIN}{uri} permanent
+}

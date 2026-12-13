@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Squares · Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .boardWrap { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto 1fr; gap: 6px; margin-top: 16px; }
+    .teamTop { grid-column: 2; text-align: center; font-weight: 700; font-size: 18px; }
+    .teamSide { grid-row: 2; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-weight: 700; font-size: 18px; }
+    .board { grid-column: 2; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
+    .cell {
+      aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; text-align: center;
+      font-size: clamp(9px, 1.35vw, 13px); line-height: 1.1; padding: 2px; overflow: hidden; word-break: break-word;
+      background: var(--card); border: 1px solid var(--line); position: relative;
+    }
+    .cell.head { background: var(--accent); color: #fff; font-weight: 700; font-size: clamp(13px, 2vw, 20px); border: 0; }
+    .cell.corner { background: transparent; border: 0; }
+    .cell.open { cursor: pointer; color: var(--muted); }
+    .cell.open:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .cell.mine { background: var(--accent-soft); border-color: var(--accent); font-weight: 650; }
+    .cell.admin { cursor: pointer; }
+    .cell.win { background: var(--win); border-color: var(--win); font-weight: 700; color: var(--text); }
+    .cell .q { position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+    .adminPanel { margin-top: 24px; border-color: var(--accent); }
+    .adminPanel h3 { margin: 18px 0 8px; font-size: 15px; }
+    .scoreRow { display: grid; grid-template-columns: 90px 1fr 1fr auto auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+    @media (max-width: 560px) { .boardWrap { grid-template-columns: 18px 1fr; } .teamSide, .teamTop { font-size: 14px; } .board { gap: 2px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a class="home" href="/squares/">← All boards</a><button class="secondary" id="adminBtn">Admin</button></header>
+    <h1 id="title">Super Bowl Squares</h1>
+    <p class="sub" id="meta"></p>
+    <p id="notes" class="muted" style="white-space: pre-wrap;"></p>
+    <p class="error" id="err"></p>
+
+    <div class="boardWrap">
+      <div class="teamTop" id="teamTop"></div>
+      <div class="teamSide" id="teamSide"></div>
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="card adminPanel" id="adminPanel" hidden>
+      <strong>Admin controls</strong>
+      <p class="muted" style="margin: 4px 0 0;">Tap a taken square to remove the name. Tap an empty one to fill it in for someone.</p>
+      <h3>Board</h3>
+      <div class="row" style="flex-wrap: wrap;">
+        <button id="lockBtn" style="flex: 0 1 auto;">Lock board &amp; draw numbers</button>
+        <button id="redrawBtn" class="secondary" style="flex: 0 1 auto;">Redraw numbers</button>
+        <button id="deleteBtn" class="danger" style="flex: 0 1 auto;">Delete board</button>
+      </div>
+      <h3>Scores</h3>
+      <div id="scoreForm"></div>
+      <h3>Settings</h3>
+      <form id="settings">
+        <div class="row">
+          <label>Title<input name="title"></label>
+          <label>Top team<input name="topTeam"></label>
+          <label>Side team<input name="sideTeam"></label>
+        </div>
+        <div class="row">
+          <label>Price/square<input name="price" type="number" min="0" step="0.01"></label>
+          <label>Max per person<input name="maxPerPerson" type="number" min="0" max="100"></label>
+          <label>Q1 $<input name="q1" type="number" min="0" step="0.01"></label>
+          <label>Half $<input name="q2" type="number" min="0" step="0.01"></label>
+          <label>Q3 $<input name="q3" type="number" min="0" step="0.01"></label>
+          <label>Final $<input name="q4" type="number" min="0" step="0.01"></label>
+        </div>
+        <label>Notes<textarea name="notes" rows="2"></textarea></label>
+        <button type="submit">Save settings</button>
+      </form>
+    </div>
+  </div>
+
+  <dialog id="claimDlg">
+    <form method="dialog" id="claimForm">
+      <strong id="claimTitle">Claim this square</strong>
+      <label style="margin-top: 12px;">Your name<input name="name" maxlength="24" required autocomplete="name"></label>
+      <div class="row"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Claim it</button></div>
+    </form>
+  </dialog>
+
+  <script src="admin.js"></script>
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    const Q = [['q1', 'Q1'], ['q2', 'Half'], ['q3', 'Q3'], ['q4', 'Final']];
+    let game = null;
+    let busy = false;
+    const err = (m) => (document.getElementById('err').textContent = m || '');
+    const myName = () => (localStorage.getItem('squaresName') || '').toLowerCase();
+
+    async function load() {
+      const r = await fetch('/api/squares/games/' + encodeURIComponent(id));
+      if (!r.ok) { err('Board not found.'); return; }
+      game = await r.json();
+      render();
+    }
+
+    function render() {
+      const g = game;
+      document.title = g.title + ' · Lamphiear Family';
+      document.getElementById('title').textContent = g.title;
+      const pot = g.claimed * g.price;
+      document.getElementById('meta').textContent =
+        `${g.teams.top} vs ${g.teams.side} · ${fmtMoney(g.price)} per square · ${g.claimed}/100 taken · pot ${fmtMoney(pot)} · ` +
+        (g.locked ? 'Board locked' : 'Board open, pick a square!');
+      document.getElementById('notes').textContent = g.notes || '';
+      document.getElementById('teamTop').textContent = g.teams.top;
+      document.getElementById('teamSide').textContent = g.teams.side;
+
+      const winAt = {};
+      for (const [q, label] of Q) if (g.winners[q]) (winAt[g.winners[q].index] ||= []).push(label);
+
+      const me = myName();
+      let html = '<div class="cell corner"></div>';
+      for (let c = 0; c < 10; c++) html += `<div class="cell head">${g.digits ? g.digits.top[c] : '?'}</div>`;
+      for (let r = 0; r < 10; r++) {
+        html += `<div class="cell head">${g.digits ? g.digits.side[r] : '?'}</div>`;
+        for (let c = 0; c < 10; c++) {
+          const i = r * 10 + c, s = g.squares[i];
+          const cls = ['cell'];
+          if (!s && !g.locked) cls.push('open');
+          if (s && me && s.name.toLowerCase() === me) cls.push('mine');
+          if (winAt[i]) cls.push('win');
+          if (Admin.on) cls.push('admin');
+          html += `<div class="${cls.join(' ')}" data-i="${i}">${winAt[i] ? `<span class="q">${winAt[i].join(' ')}</span>` : ''}${s ? esc(s.name) : (g.locked ? '' : '+')}</div>`;
+        }
+      }
+      document.getElementById('board').innerHTML = html;
+
+      document.getElementById('summary').innerHTML = Q.map(([q, label]) => {
+        const s = g.scores[q], w = g.winners[q];
+        return `<div class="card stat"><div class="label">${label} · ${fmtMoney(g.payouts[q])}</div>
+          <div class="value small">${s ? `${esc(g.teams.top)} ${s.top} – ${esc(g.teams.side)} ${s.side}` : '—'}</div>
+          <div class="muted">${w ? 'Winner: <strong>' + esc(w.name || '(empty square)') + '</strong>' : 'Not played yet'}</div></div>`;
+      }).join('');
+
+      renderAdmin();
+    }
+
+    function renderAdmin() {
+      const g = game;
+      document.getElementById('adminBtn').textContent = Admin.on ? 'Leave admin' : 'Admin';
+      const panel = document.getElementById('adminPanel');
+      panel.hidden = !Admin.on;
+      if (!Admin.on) return;
+      const lock = document.getElementById('lockBtn');
+      lock.textContent = g.locked ? 'Unlock board' : (g.digits ? 'Lock board' : 'Lock board & draw numbers');
+      document.getElementById('redrawBtn').disabled = !g.digits;
+      const sf = document.getElementById('scoreForm');
+      if (!sf.dataset.built) {
+        sf.innerHTML = Q.map(([q, label]) => `
+          <div class="scoreRow" data-q="${q}">
+            <strong>${label}</strong>
+            <input type="number" min="0" class="top" placeholder="${esc(g.teams.top)}">
+            <input type="number" min="0" class="side" placeholder="${esc(g.teams.side)}">
+            <button class="save">Save</button><button class="secondary clear">Clear</button>
+          </div>`).join('');
+        sf.dataset.built = '1';
+        for (const [q] of Q) {
+          const row = sf.querySelector(`[data-q=${q}]`);
+          if (g.scores[q]) { row.querySelector('.top').value = g.scores[q].top; row.querySelector('.side').value = g.scores[q].side; }
+          row.querySelector('.save').onclick = () => adminAct({ action: 'score', quarter: q, top: row.querySelector('.top').value, side: row.querySelector('.side').value });
+          row.querySelector('.clear').onclick = () => { row.querySelector('.top').value = ''; row.querySelector('.side').value = ''; adminAct({ action: 'score', quarter: q, clear: true }); };
+        }
+        const f = document.getElementById('settings').elements;
+        f.title.value = g.title; f.topTeam.value = g.teams.top; f.sideTeam.value = g.teams.side;
+        f.price.value = g.price; f.maxPerPerson.value = g.maxPerPerson; f.notes.value = g.notes || '';
+        for (const [q] of Q) f[q].value = g.payouts[q];
+      }
+    }
+
+    async function adminAct(body) {
+      err();
+      try {
+        const res = await Admin.post(`/api/squares/games/${encodeURIComponent(id)}/admin`, body);
+        if (res.deleted) { location.href = '/squares/'; return; }
+        game = res; render();
+      } catch (e) { err(e.message); render(); }
+    }
+
+    document.getElementById('board').addEventListener('click', async (e) => {
+      const cell = e.target.closest('.cell[data-i]');
+      if (!cell || busy) return;
+      const i = +cell.dataset.i, s = game.squares[i];
+      if (Admin.on) {
+        if (s) { if (confirm(`Remove ${s.name} from this square?`)) adminAct({ action: 'release', index: i }); }
+        else { const name = prompt('Put whose name on this square?'); if (name) adminAct({ action: 'assign', index: i, name }); }
+        return;
+      }
+      if (s || game.locked) return;
+      const dlg = document.getElementById('claimDlg');
+      const form = document.getElementById('claimForm');
+      form.elements.name.value = localStorage.getItem('squaresName') || '';
+      dlg.returnValue = '';
+      dlg.showModal();
+      dlg.onclose = async () => {
+        if (dlg.returnValue !== 'ok') return;
+        const name = form.elements.name.value.trim();
+        if (!name) return;
+        localStorage.setItem('squaresName', name);
+        busy = true; err();
+        try {
+          const r = await fetch(`/api/squares/games/${encodeURIComponent(id)}/claim`, {
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ index: i, name }),
+          });
+          const data = await r.json();
+          if (!r.ok) { err(data.error); await load(); } else { game = data; render(); }
+        } finally { busy = false; }
+      };
+    });
+
+    document.getElementById('adminBtn').addEventListener('click', async () => {
+      if (Admin.on) Admin.logout(); else await Admin.login();
+      document.getElementById('scoreForm').dataset.built = '';
+      render();
+    });
+    document.getElementById('lockBtn').onclick = () => {
+      if (game.locked) return adminAct({ action: 'unlock' });
+      if (game.claimed < 100 && !confirm(`Only ${game.claimed}/100 squares are taken. Lock anyway?`)) return;
+      adminAct({ action: 'lock' });
+    };
+    document.getElementById('redrawBtn').onclick = () => confirm('Draw brand-new numbers? Everyone will see the change.') && adminAct({ action: 'redraw' });
+    document.getElementById('deleteBtn').onclick = () => confirm('Delete this board for good?') && adminAct({ action: 'delete' });
+    document.getElementById('settings').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      adminAct({ action: 'update', title: f.title, topTeam: f.topTeam, sideTeam: f.sideTeam, price: f.price, maxPerPerson: f.maxPerPerson, notes: f.notes,
+        payouts: { q1: f.q1, q2: f.q2, q3: f.q3, q4: f.q4 } });
+    });
+
+    if (!id) err('No board selected.'); else { load(); setInterval(() => { if (!busy && !document.querySelector('dialog[open]')) load(); }, 15000); }
+  </script>
+</body>
+</html>

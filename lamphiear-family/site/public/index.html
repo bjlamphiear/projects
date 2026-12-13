@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="title">The Lamphiear Family</h1>
+    <p class="sub" id="subtitle"></p>
+    <div id="sections"></div>
+    <p class="error" id="err"></p>
+    <footer>LamphiearFamily.com</footer>
+  </div>
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    fetch('/api/links')
+      .then((r) => r.json())
+      .then((cfg) => {
+        if (cfg.error) throw new Error(cfg.error);
+        document.getElementById('title').textContent = cfg.title || 'The Lamphiear Family';
+        document.title = cfg.title || document.title;
+        document.getElementById('subtitle').textContent = cfg.subtitle || '';
+        document.getElementById('sections').innerHTML = (cfg.sections || [])
+          .map((s) => `
+            <h2>${esc(s.name)}</h2>
+            <div class="grid">
+              ${(s.links || []).map((l) => `
+                <a class="card tile" href="${esc(l.url)}"${/^https?:/.test(l.url) ? ' target="_blank" rel="noopener"' : ''}>
+                  <span class="icon">${esc(l.icon || '🔗')}</span>
+                  <span><div class="name">${esc(l.name)}</div><div class="desc">${esc(l.description || '')}</div></span>
+                </a>`).join('')}
+            </div>`)
+          .join('');
+      })
+      .catch((e) => (document.getElementById('err').textContent = e.message));
+  </script>
+</body>
+</html>

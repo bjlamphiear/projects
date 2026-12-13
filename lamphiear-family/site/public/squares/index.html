@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super Bowl Squares · Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a class="home" href="/">← Home</a><button class="secondary" id="adminBtn">Admin</button></header>
+    <h1>🏈 Super Bowl Squares</h1>
+    <p class="sub">Pick a board, tap an empty square, and put your name on it. Numbers are drawn after the board locks.</p>
+
+    <div id="games" class="grid" style="margin-top: 20px;"></div>
+
+    <div class="card" id="create" hidden style="margin-top: 24px;">
+      <strong>New board</strong>
+      <form id="createForm" style="margin-top: 12px;">
+        <div class="row">
+          <label>Title<input name="title" value="Super Bowl Squares"></label>
+          <label>Team across the top<input name="topTeam" placeholder="e.g. Chiefs"></label>
+          <label>Team down the side<input name="sideTeam" placeholder="e.g. Eagles"></label>
+        </div>
+        <div class="row">
+          <label>Price per square ($)<input name="price" type="number" min="0" step="0.01" value="5"></label>
+          <label>Max squares per person (0 = no limit)<input name="maxPerPerson" type="number" min="0" max="100" value="0"></label>
+        </div>
+        <div class="row">
+          <label>Q1 payout ($)<input name="q1" type="number" min="0" step="0.01" value="100"></label>
+          <label>Halftime payout ($)<input name="q2" type="number" min="0" step="0.01" value="100"></label>
+          <label>Q3 payout ($)<input name="q3" type="number" min="0" step="0.01" value="100"></label>
+          <label>Final payout ($)<input name="q4" type="number" min="0" step="0.01" value="200"></label>
+        </div>
+        <label>Notes shown on the board (how to pay, rules…)<textarea name="notes" rows="2"></textarea></label>
+        <button type="submit">Create board</button>
+        <span class="error" id="createErr"></span>
+      </form>
+    </div>
+  </div>
+  <script src="admin.js"></script>
+  <script>
+    async function loadGames() {
+      const games = await (await fetch('/api/squares/games')).json();
+      const el = document.getElementById('games');
+      el.innerHTML = games.length
+        ? games.map((g) => `
+          <a class="card tile" href="game.html?id=${esc(g.id)}">
+            <span class="icon">🏈</span>
+            <span><div class="name">${esc(g.title)}</div>
+            <div class="desc">${esc(g.teams.top)} vs ${esc(g.teams.side)} · ${fmtMoney(g.price)}/square</div>
+            <div class="desc">${g.claimed}/100 taken · ${g.locked ? 'Locked' : 'Open'}</div></span>
+          </a>`).join('')
+        : '<p class="muted">No boards yet.' + (Admin.on ? '' : ' Ask the admin to create one.') + '</p>';
+    }
+    function showAdmin() {
+      document.getElementById('create').hidden = !Admin.on;
+      document.getElementById('adminBtn').textContent = Admin.on ? 'Leave admin' : 'Admin';
+    }
+    document.getElementById('adminBtn').addEventListener('click', async () => {
+      if (Admin.on) Admin.logout(); else await Admin.login();
+      showAdmin(); loadGames();
+    });
+    document.getElementById('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try {
+        const g = await Admin.post('/api/squares/games', {
+          title: f.title, topTeam: f.topTeam, sideTeam: f.sideTeam, price: f.price, maxPerPerson: f.maxPerPerson, notes: f.notes,
+          payouts: { q1: f.q1, q2: f.q2, q3: f.q3, q4: f.q4 },
+        });
+        location.href = 'game.html?id=' + g.id;
+      } catch (err) { document.getElementById('createErr').textContent = err.message; showAdmin(); }
+    });
+    showAdmin();
+    loadGames();
+  </script>
+</body>
+</html>

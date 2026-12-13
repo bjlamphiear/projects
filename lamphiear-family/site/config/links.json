@@ -1,0 +1,20 @@
+{
+  "title": "The Lamphiear Family",
+  "subtitle": "Everything we run, in one place.",
+  "sections": [
+    {
+      "name": "Media & Photos",
+      "links": [
+        { "name": "Photos", "description": "Family photos and videos (Immich)", "url": "https://photos.lamphiearfamily.com", "icon": "📷" },
+        { "name": "Movies & TV", "description": "Stream our library (Jellyfin)", "url": "https://media.lamphiearfamily.com", "icon": "🎬" }
+      ]
+    },
+    {
+      "name": "Around the House",
+      "links": [
+        { "name": "Chicken Coop", "description": "Live coop temperature, door, and camera", "url": "/chickens/", "icon": "🐔" },
+        { "name": "Super Bowl Squares", "description": "Pick your squares for the big game", "url": "/squares/", "icon": "🏈" }
+      ]
+    }
+  ]
+}

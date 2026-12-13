@@ -1,0 +1,32 @@
+services:
+  site:
+    build: ./site
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - site_data:/data                      # squares boards + coop readings
+      - ./site/config:/app/config:ro         # edit links.json without rebuilding
+    ports:
+      - "3000:3000"   # LAN access, e.g. for the ESP32: http://<server-ip>:3000
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # lets Caddy reach Immich/Jellyfin on this host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data                     # certificates, keep this volume
+      - caddy_config:/config
+    depends_on:
+      - site
+
+volumes:
+  site_data:
+  caddy_data:
+  caddy_config:
