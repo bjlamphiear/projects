@@ -51,6 +51,8 @@
     .egg { display: inline-block; width: 12px; height: 15px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; vertical-align: -2px; margin-right: 6px; border: 1px solid rgba(0,0,0,.15); }
     .hen .eggline { font-size: 14px; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
     .ladder li .bar { height: 6px; border-radius: 3px; background: var(--straw); margin-top: 3px; }
+    .soonNote { text-align: center; margin: auto 0; padding: 24px 8px; }
+    .player .soon { font-size: 15px; } .player .soon b { display: block; font-size: 40px; margin-bottom: 6px; }
     .adminEggs button { margin: 0 6px 6px 0; }
     input.small { max-width: 220px; }
   </style>
@@ -68,6 +70,8 @@
         <div class="player" id="player">Loading camera…</div>
       </div>
       <div class="card actions">
+        <div class="soonNote" id="actionsSoon" hidden><div style="font-size: 44px;">🌽</div><strong>Feeding &amp; lights coming soon</strong><p class="muted" style="margin: 4px 0 0;">Soon you'll be able to toss the ladies a treat from here.</p></div>
+        <div class="actions" id="actionsLive">
         <div class="counter"><div class="muted" style="font-size: 13px;">the ladies have been fed</div><div class="big" id="total">0</div><div class="muted" style="font-size: 13px;">times · <span id="flockToday">0</span> today</div></div>
         <label style="margin: 0;">Your name for the feed ledger<input id="name" maxlength="24" placeholder="optional" autocomplete="nickname"></label>
         <label style="margin: 0;" id="codeWrap" hidden>Family code<input id="code" type="password" autocomplete="off"></label>
@@ -78,13 +82,14 @@
           <strong style="font-size: 14px;">Recent feeds</strong>
           <ul class="ledger" id="recent"><li class="muted">No feeds yet.</li></ul>
         </div>
+        </div>
       </div>
     </div>
 
     <!-- Coop conditions -->
     <h2>Coop conditions</h2>
-    <div class="stats" id="stats"><p class="muted">Waiting for the first reading from the coop.</p></div>
-    <div class="card" style="margin-top: 14px;">
+    <div class="stats" id="stats"><p class="muted" style="grid-column: 1 / -1; margin: 0;">🌡️ Coop sensors coming soon.</p></div>
+    <div class="card" id="historyCard" hidden style="margin-top: 14px;">
       <div class="row" style="justify-content: space-between; align-items: center;">
         <strong style="flex: 0 1 auto;">History</strong>
         <span class="range" style="flex: 0 1 auto;">
@@ -101,11 +106,11 @@
     <div class="hens" id="hens"></div>
 
     <div class="two" style="margin-top: 14px;">
-      <div class="card">
+      <div class="card" id="ladderCard">
         <strong>🥚 Laying ladder · this month</strong>
         <ul class="ledger ladder" id="ladder"></ul>
       </div>
-      <div class="card">
+      <div class="card" id="hofCard">
         <div class="row" style="justify-content: space-between; align-items: center;">
           <strong style="flex: 0 1 auto;">🏆 Hall of Feed</strong>
           <span class="range" style="flex: 0 1 auto;"><button data-hof="month">Month</button><button class="secondary" data-hof="allTime">All time</button></span>
@@ -175,10 +180,14 @@
         $('tabs').innerHTML = live.cameras.map((c) => `<button data-id="${esc(c.id)}" aria-pressed="false">${esc(c.name)}</button>`).join('');
         $('tabs').hidden = live.cameras.length < 2;
         $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) showCamera(live.cameras.find((c) => c.id === b.dataset.id)); };
-        if (live.cameras[0]) showCamera(live.cameras[0]); else $('player').textContent = 'No cameras set up yet.';
+        if (live.cameras[0]) showCamera(live.cameras[0]); else $('player').innerHTML = '<span class="soon"><b>📹</b>Live coop camera coming soon</span>';
       }
-      $('devPill').textContent = live.device.online ? 'Coop online' : 'Coop offline';
-      $('devPill').className = 'pill' + (live.device.online ? '' : ' warn');
+      const comingSoon = !live.feeding.enabled && !live.lights.enabled && !live.device.lastSeen;
+      $('devPill').textContent = comingSoon ? 'Coming soon' : live.device.online ? 'Coop online' : 'Coop offline';
+      $('devPill').className = 'pill' + (live.device.online || comingSoon ? '' : ' warn');
+      $('actionsSoon').hidden = live.feeding.enabled || live.lights.enabled;
+      $('actionsLive').hidden = !$('actionsSoon').hidden;
+      $('hofCard').hidden = !live.feeding.enabled && !live.totalFeeds;
       const s = live.sun;
       $('sunrise').textContent = s.sunrise ? '🌅 Sunrise ' + timeFmt(s.sunrise) : '';
       $('sunset').textContent = s.sunset ? '🌇 Sunset ' + timeFmt(s.sunset) : '';
@@ -281,7 +290,8 @@
     async function loadSensors() {
       const d = await (await fetch('/api/coop?hours=' + hours)).json();
       const r = d.latest;
-      if (!r) { drawChart([]); return; }
+      $('historyCard').hidden = !r;
+      if (!r) return;
       $('sensorAge').textContent = '🌡️ Sensors updated ' + ago(r.t);
       const cards = [];
       for (const [k, f] of Object.entries(FIELDS)) if (r[k] !== undefined && !(k === 'tempC' && r.tempF !== undefined)) cards.push([f.label, f.fmt(r[k])]);
@@ -294,6 +304,8 @@
     // ---------- hens + eggs ----------
     async function loadHens() {
       const d = await (await fetch('/api/coop/hens')).json();
+      $('ladderCard').hidden = !d.hens.length;
+      if (!d.hens.length) { $('eggSummary').textContent = ''; $('hens').innerHTML = '<p class="muted">🐔 Hen profiles coming soon.</p>'; $('eggButtons').innerHTML = ''; return; }
       $('eggSummary').textContent = `🥚 ${d.eggsToday} egg${d.eggsToday === 1 ? '' : 's'} today · ${d.eggsMonth} this month`;
       const dot = (c) => `<span class="egg" style="background:${EGG_COLORS[String(c || '').toLowerCase()] || '#eee'}"></span>`;
       $('hens').innerHTML = d.hens.map((h) => `

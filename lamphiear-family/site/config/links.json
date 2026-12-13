@@ -1,20 +1,13 @@
 {
   "title": "The Lamphiear Family",
-  "subtitle": "Everything we run, in one place.",
-  "sections": [
-    {
-      "name": "Media & Photos",
-      "links": [
-        { "name": "Photos", "description": "Family photos and videos (Immich)", "url": "https://photos.lamphiearfamily.com", "icon": "📷" },
-        { "name": "Movies & TV", "description": "Stream our library (Jellyfin)", "url": "https://media.lamphiearfamily.com", "icon": "🎬" }
-      ]
-    },
-    {
-      "name": "Around the House",
-      "links": [
-        { "name": "Chicken Coop", "description": "Live coop temperature, door, and camera", "url": "/chickens/", "icon": "🐔" },
-        { "name": "Super Bowl Squares", "description": "Pick your squares for the big game", "url": "/squares/", "icon": "🏈" }
-      ]
-    }
-  ]
+  "subtitle": "Photos, movies, recipes, the chickens and more, all in one place.",
+  "tiles": [
+    { "name": "Pictures", "description": "Family photos and videos", "url": "https://photos.lamphiearfamily.com", "icon": "📷", "color": "#3b7dd8" },
+    { "name": "Movies & Music", "description": "Stream our movies, shows and music", "url": "https://media.lamphiearfamily.com", "icon": "🎬", "color": "#7b4fc4" },
+    { "name": "Cookbook", "description": "Family recipes", "url": "", "icon": "📖", "color": "#c0582f" },
+    { "name": "Groceries", "description": "The shared shopping list", "url": "", "icon": "🛒", "color": "#2f8a57" },
+    { "name": "Chicken Coop", "description": "Check in on the ladies", "url": "/chickens/", "icon": "🐔", "color": "#b4432c" },
+    { "name": "Super Bowl Squares", "description": "Pick your squares for the big game", "url": "/squares/", "icon": "🏈", "color": "#5a6b2f" }
+  ],
+  "sections": []
 }
