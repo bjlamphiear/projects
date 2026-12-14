@@ -19,7 +19,7 @@ window.Admin = {
     });
     const data = await r.json().catch(() => ({}));
     if (r.status === 401) this.logout();
-    if (!r.ok) throw new Error(data.error || 'Request failed');
+    if (!r.ok) throw new Error(data.error || `Request failed (HTTP ${r.status})`);
     return data;
   },
 };

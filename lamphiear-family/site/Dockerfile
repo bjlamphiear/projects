@@ -6,6 +6,8 @@ RUN npm install --omit=dev && npm cache clean --force
 COPY server.js coop.js ./
 COPY public ./public
 COPY config ./config
+# /data is where boards, coop history and eggs are saved; the app runs as 'node'.
+RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 3000
 HEALTHCHECK CMD wget -qO- http://localhost:3000/healthz || exit 1

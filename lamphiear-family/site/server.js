@@ -271,4 +271,18 @@ app.post('/api/squares/games/:id/admin', requireAdmin, (req, res) => {
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/healthz', (req, res) => res.send('ok'));
 
+// Any unexpected error comes back as JSON, so the page can show what went wrong.
+app.use((err, req, res, next) => {
+  console.error(err);
+  const hint = err.code === 'EACCES' ? ` (can't write to ${DATA_DIR}; check its owner)` : '';
+  res.status(err.status || 500).json({ error: `Server error: ${err.code || err.message}${hint}` });
+});
+
+// Fail loudly at startup if the data folder isn't writable.
+try {
+  fs.accessSync(DATA_DIR, fs.constants.W_OK);
+} catch {
+  console.error(`WARNING: ${DATA_DIR} is not writable. Saving boards, eggs and coop data will fail.`);
+}
+
 app.listen(PORT, () => console.log(`LamphiearFamily site listening on :${PORT}`));
