@@ -60,7 +60,7 @@ cd lamphiear-family-repo/lamphiear-family
 bash deploy/setup-server.sh      # makes .env, starts the site on port 3010, prints the Caddy block
 ```
 
-Then paste the printed block (from `deploy/Caddyfile.family-site`) into `/home/bl/docker/edge/caddy/Caddyfile`. Copy in the same `import` lines your `photos` block uses, back up the file, then validate and reload as the script shows.
+Then append `deploy/Caddyfile.family-site` to `/home/bl/docker/edge/caddy/Caddyfile` (back it up first), then validate and reload. It's one `import edge …` line, so it gets the same protections as the other sites.
 
 **Later updates:** `git pull && docker compose up -d --build site`
 

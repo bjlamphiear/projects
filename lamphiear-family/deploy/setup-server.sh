@@ -83,8 +83,7 @@ say "Next: add this block to the edge Caddyfile"
 sed "s|family-site:3000|${UPSTREAM}|" deploy/Caddyfile.family-site
 cat <<EOF
 
-Then validate and reload Caddy:
-  cp /home/bl/docker/edge/caddy/Caddyfile /home/bl/docker/edge/caddy/Caddyfile.bak-\$(date +%F)
+Append it to /home/bl/docker/edge/caddy/Caddyfile (back it up first), then:
   docker exec ${EDGE_CONTAINER} caddy validate --config /etc/caddy/Caddyfile
   docker exec ${EDGE_CONTAINER} caddy reload --config /etc/caddy/Caddyfile
 EOF

@@ -1,25 +1,8 @@
-# ---- Family website: lamphiearfamily.com ----
-# Paste into the edge Caddyfile (/home/bl/docker/edge/caddy/Caddyfile).
-# Give it the SAME protections as your photos.lamphiearfamily.com block: copy that
-# block's `import ...` lines (security headers, GeoIP US-only, CrowdSec) into the
-# marked spot below.
-lamphiearfamily.com, www.lamphiearfamily.com {
-	# >>> copy the import / header / geoip / crowdsec lines from your photos block here <<<
-
-	# Extra rate limit on admin and square-claiming endpoints (needs the caddy-ratelimit
-	# plugin, the same one your login rate limits use). The site also limits these itself,
-	# so delete this rate_limit section if your Caddy build doesn't have the plugin.
-	rate_limit {
-		zone family_admin {
-			match {
-				path_regexp ^/api/(admin/|squares/games$|squares/games/[^/]+/(admin|claim)$|coop/eggs)
-			}
-			key {remote_host}
-			events 20
-			window 1m
-		}
-	}
-
-	encode gzip
-	reverse_proxy family-site:3000
+# Family website (homepage, chickens, squares) for the edge Caddy at
+# /home/bl/docker/edge/caddy/Caddyfile. Uses the shared (edge) snippet, so it gets the
+# same TLS, security headers, US-only GeoIP, CrowdSec/AppSec and login rate limit as
+# photos/movies/recipes/pantry. The "login" here is the squares admin password check.
+# family-site is the site container's name on the edge Docker network.
+{$DOMAIN}, www.{$DOMAIN} {
+	import edge family family-site:3000 /api/admin/check
 }
