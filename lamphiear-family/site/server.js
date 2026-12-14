@@ -34,9 +34,33 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(ha, hb);
 }
 
+// ---------- simple in-memory rate limits (per client IP) ----------
+const hits = new Map();
+function tooMany(bucket, ip, max, windowMs) {
+  const key = bucket + '|' + ip;
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
+  list.push(now);
+  hits.set(key, list);
+  return list.length > max;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, list] of hits) if (!list.some((t) => now - t < 3600 * 1000)) hits.delete(k);
+}, 10 * 60 * 1000).unref();
+function rateLimit(bucket, max, windowMs) {
+  return (req, res, next) =>
+    tooMany(bucket, req.ip, max, windowMs) ? res.status(429).json({ error: 'Too many tries. Wait a few minutes and try again.' }) : next();
+}
+
 function requireAdmin(req, res, next) {
   if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD is not set on the server' });
+  // Wrong passwords are limited to 10 per 15 minutes per IP.
+  const failKey = 'adminfail|' + req.ip;
+  const fails = (hits.get(failKey) || []).filter((t) => Date.now() - t < 15 * 60 * 1000);
+  if (fails.length >= 10) return res.status(429).json({ error: 'Too many wrong passwords. Wait 15 minutes.' });
   if (!safeEqual(req.get('x-admin-password') || '', ADMIN_PASSWORD)) {
+    tooMany('adminfail', req.ip, 10, 15 * 60 * 1000);
     return res.status(401).json({ error: 'Wrong admin password' });
   }
   next();
@@ -52,8 +76,11 @@ function requireCoopKey(req, res, next) {
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// Exactly one proxy (Caddy) sits in front of the app. Trusting only that hop stops
+// visitors from faking their IP with their own X-Forwarded-For header.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
 app.use(express.json({ limit: '100kb' }));
+app.use('/api', (req, res, next) => (req.method === 'GET' ? next() : rateLimit('post', 60, 60 * 1000)(req, res, next)));
 
 // ---------- homepage links ----------
 app.get('/api/links', (req, res) => {
@@ -166,7 +193,7 @@ app.get('/api/squares/games/:id', (req, res) => {
   res.json(publicGame(game));
 });
 
-app.post('/api/squares/games/:id/claim', (req, res) => {
+app.post('/api/squares/games/:id/claim', rateLimit('claim', 20, 60 * 1000), (req, res) => {
   const game = squares.games[req.params.id];
   if (!game) return res.status(404).json({ error: 'Game not found' });
   if (game.locked) return res.status(409).json({ error: 'The board is locked' });

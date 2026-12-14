@@ -15,7 +15,7 @@ photos.{$DOMAIN} {
 }
 
 # Jellyfin
-media.{$DOMAIN} {
+movies.{$DOMAIN} {
 	reverse_proxy {$JELLYFIN_UPSTREAM}
 }
 
@@ -42,6 +42,6 @@ cam.{$DOMAIN} {
 photos.{$OLD_DOMAIN} {
 	redir https://photos.{$DOMAIN}{uri} permanent
 }
-media.{$OLD_DOMAIN} {
-	redir https://media.{$DOMAIN}{uri} permanent
+movies.{$OLD_DOMAIN} {
+	redir https://movies.{$DOMAIN}{uri} permanent
 }

@@ -9,7 +9,7 @@ The family's front door. One small app serves three pages, and Caddy puts everyt
 | `https://cam.lamphiearfamily.com` | Coop video streams (go2rtc, optional) |
 | `https://lamphiearfamily.com/squares/` | Super Bowl squares boards |
 | `https://photos.lamphiearfamily.com` | Immich |
-| `https://media.lamphiearfamily.com` | Jellyfin |
+| `https://movies.lamphiearfamily.com` | Jellyfin |
 | `wildlandfirecommunity.org` and its subdomains | Redirect to the matching new address |
 
 ```
@@ -39,16 +39,32 @@ lamphiear-family/
    | A Record | `*` | your home's public IP |
    | CNAME | `www` | `lamphiearfamily.com.` |
 
-   The `*` record means any new subdomain (`photos.`, `media.`, and later ones) works without another DNS change.
+   The `*` record means any new subdomain (`photos.`, `movies.`, and later ones) works without another DNS change.
 3. **If your home IP changes** (most home internet does): copy however `wildlandfirecommunity.org` is kept updated today. With Namecheap Dynamic DNS, turn it on for the new domain under **Advanced DNS → Dynamic DNS**. Then add the new domain to your updater (ddclient, your router, or the Namecheap DDNS client) for hosts `@` and `*`.
 4. **Keep the old domain's DNS records** for now, so old links keep working through the redirects in the `Caddyfile`. Make sure every old subdomain you used is listed there. You can let `wildlandfirecommunity.org` expire once nobody uses it anymore.
 5. **Tell each app its new address:**
    - **Immich:** Administration → Settings → Server Settings → **External Domain** = `https://photos.lamphiearfamily.com`. Then update the server URL in the phone app.
    - **Jellyfin:** Dashboard → Networking: update any *Published Server URIs* or known-proxy settings that mention the old domain. Then update the server address in apps and TVs.
 
-> **Already using Nginx Proxy Manager, Traefik, or Cloudflare Tunnel?** Then skip the `caddy` service. Run only `site` (`docker compose up -d site`) and add proxy hosts in the tool you already use: `lamphiearfamily.com → <server>:3000`, `photos.… → Immich`, `media.… → Jellyfin`. Only one program can own ports 80/443.
+> **Already using Nginx Proxy Manager, Traefik, or Cloudflare Tunnel?** Then skip the `caddy` service. Run only `site` (`docker compose up -d site`) and add proxy hosts in the tool you already use: `lamphiearfamily.com → <server>:3000`, `photos.… → Immich`, `movies.… → Jellyfin`. Only one program can own ports 80/443.
 
-## 2. Run it
+## 2a. Deploy on the home server (existing edge Caddy)
+
+The Ubuntu VM already runs its own Caddy (the edge stack) on port 443, and `zwavejs` uses port 3000. So the site runs on its own, without the bundled Caddy, and joins the edge Caddy's Docker network:
+
+```bash
+ssh bl@192.168.1.81
+cd /home/bl/docker
+git clone -b claude/brave-fermi-a2n4vw https://github.com/bjlamphiear/projects.git lamphiear-family-repo
+cd lamphiear-family-repo/lamphiear-family
+bash deploy/setup-server.sh      # makes .env, starts the site on port 3010, prints the Caddy block
+```
+
+Then paste the printed block (from `deploy/Caddyfile.family-site`) into `/home/bl/docker/edge/caddy/Caddyfile`. Copy in the same `import` lines your `photos` block uses, back up the file, then validate and reload as the script shows.
+
+**Later updates:** `git pull && docker compose up -d --build site`
+
+## 2b. Run it on a fresh server (bundled Caddy)
 
 On the server (with Docker installed):
 
@@ -56,7 +72,7 @@ On the server (with Docker installed):
 git clone <this repo> && cd projects/lamphiear-family
 cp .env.example .env
 nano .env                       # set ACME_EMAIL, ADMIN_PASSWORD, COOP_API_KEY, upstream ports
-docker compose up -d --build
+docker compose --profile proxy up -d --build   # site + bundled Caddy
 ```
 
 Forward ports **80 and 443** on your router to this server. Caddy gets the certificates by itself on first start; watch with `docker compose logs -f caddy`.

@@ -7,11 +7,15 @@ services:
       - site_data:/data                      # squares boards + coop readings
       - ./site/config:/app/config:ro         # edit links.json without rebuilding
     ports:
-      - "3000:3000"   # LAN access, e.g. for the ESP32: http://<server-ip>:3000
+      # LAN access, e.g. for the ESP32. Set SITE_BIND in .env to change it (e.g. 3010 if 3000 is taken).
+      - "${SITE_BIND:-3000}:3000"
 
+  # Bundled HTTPS proxy. Only for a server that doesn't already have one:
+  #   docker compose --profile proxy up -d
   caddy:
     image: caddy:2
     restart: unless-stopped
+    profiles: ["proxy"]
     env_file: .env
     ports:
       - "80:80"
@@ -23,8 +27,6 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data                     # certificates, keep this volume
       - caddy_config:/config
-    depends_on:
-      - site
 
   # Optional: live coop video. Start with: docker compose --profile cameras up -d
   go2rtc:
