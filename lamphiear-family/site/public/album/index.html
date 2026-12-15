@@ -83,7 +83,7 @@
           <h2 class="month">${esc(monthName(g.d))}</h2>
           <div class="grid photos">${g.list.map((i) => `
             <button class="ph" data-i="${i}" aria-label="Open ${items[i].video ? 'video' : 'photo'} from ${esc(dayName(items[i].date))}">
-              <img loading="lazy" decoding="async" alt="" src="/api/album/image/${encodeURIComponent(items[i].id)}" onload="this.classList.add('in')">
+              <img loading="lazy" decoding="async" alt="" src="/api/album/thumb/${encodeURIComponent(items[i].id)}.webp" onload="this.classList.add('in')">
               ${items[i].video ? `<span class="play">▶ ${esc(dur(items[i].duration))}</span>` : ''}
             </button>`).join('')}
           </div>`).join('');
@@ -96,14 +96,14 @@
       const it = items[current];
       const src = encodeURIComponent(it.id);
       $('stage').innerHTML = it.video
-        ? `<video src="/api/album/video/${src}" poster="/api/album/image/${src}?size=preview" controls autoplay playsinline></video>`
-        : `<img src="/api/album/image/${src}?size=preview" alt="Photo from ${esc(dayName(it.date))}">`;
+        ? `<video src="/api/album/video/${src}.mp4" poster="/api/album/preview/${src}.jpg" controls autoplay playsinline></video>`
+        : `<img src="/api/album/preview/${src}.jpg" alt="Photo from ${esc(dayName(it.date))}">`;
       $('vInfo').textContent = `${dayName(it.date)} · ${current + 1} of ${items.length}`;
       $('viewer').hidden = false;
       document.body.style.overflow = 'hidden';
       // warm up the next photo
       const nx = items[(current + 1) % items.length];
-      if (nx && !nx.video) new Image().src = `/api/album/image/${encodeURIComponent(nx.id)}?size=preview`;
+      if (nx && !nx.video) new Image().src = `/api/album/preview/${encodeURIComponent(nx.id)}.jpg`;
     }
     function close() {
       $('viewer').hidden = true;

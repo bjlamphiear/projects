@@ -125,12 +125,14 @@ module.exports = function album(app) {
     Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
 
-  app.get('/api/album/image/:id', async (req, res) => {
+  // Media URLs end in a file extension (and carry no query string) so that
+  // the edge proxy's CrowdSec counts them as static files. Without it, paging
+  // through the album looks like a crawler and gets the visitor banned.
+  const image = (size) => async (req, res) => {
     if (!configured) return res.status(404).end();
     try {
       const c = await loadAlbum();
       if (!c.ids.has(req.params.id)) return res.status(404).end();
-      const size = req.query.size === 'preview' ? 'preview' : 'thumbnail';
       const r = await immich(`/api/assets/${req.params.id}/thumbnail`, { size });
       if (!r.ok) return res.status(r.status === 404 ? 404 : 502).end();
       await pipe(res, r, 'public, max-age=86400');
@@ -138,9 +140,11 @@ module.exports = function album(app) {
       console.error('album image:', e.message);
       if (!res.headersSent) res.status(502).end();
     }
-  });
+  };
+  app.get('/api/album/thumb/:id.webp', image('thumbnail'));
+  app.get('/api/album/preview/:id.jpg', image('preview'));
 
-  app.get('/api/album/video/:id', async (req, res) => {
+  app.get('/api/album/video/:id.mp4', async (req, res) => {
     if (!configured) return res.status(404).end();
     try {
       const c = await loadAlbum();
