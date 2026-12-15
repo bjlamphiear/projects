@@ -158,6 +158,16 @@ curl -X POST http://<server-ip>:3000/api/coop/reading \
 
 Chat, sign-in accounts, polls and camera steering are all possible additions. They're left out for now to keep it simple and safe to run from home.
 
+## Homepage promo ("message in a bottle")
+
+A card for the family business that you swim past on the homepage dive. It shows your ad images or videos (rotating every 6 seconds if there are several), a title, a line of text and a button.
+
+1. Put the ad files in `site/config/promo/`. Use JPG, PNG or WebP images, or MP4 videos; videos play muted on a loop. Square or 4:5 portrait sizes fit best, such as 1080×1080 or 1080×1350, the usual Meta feed sizes.
+2. Edit `site/config/promo.json`: set `"enabled": true`, list the files under `media`, and fill in `title`, `text`, `button.url` (must start with `https://`) and `color`. `afterTile` sets where it appears: 2 means after the second tile.
+3. On the server, `git pull`. No restart is needed; the page reads the config each time.
+
+Tip: add tracking to the button link, e.g. `https://yoursite.com/?utm_source=lamphiearfamily&utm_medium=homepage`, to see these visits in your analytics.
+
 ## Family Album (`/album/`)
 
 Shows one Immich **shared album** inside the site, in the ocean style: grouped by month, with a full-screen viewer (swipe, arrow keys, videos play). The site fetches from Immich on the home network and passes the images through, so guests never touch Immich. Only that album's photos can be fetched, and only Immich's thumbnails/previews are served; those carry no EXIF or GPS data.

@@ -96,6 +96,31 @@ app.post('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }))
 // ---------- chicken coop (see coop.js) ----------
 require('./coop')(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR });
 
+// ---------- homepage promo (config/promo.json + files in config/promo/) ----------
+app.use('/promo-media', express.static(path.join(CONFIG_DIR, 'promo'), { maxAge: '1h' }));
+app.get('/api/promo', (req, res) => {
+  let p;
+  try {
+    p = JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'promo.json'), 'utf8'));
+  } catch {
+    return res.json({ enabled: false });
+  }
+  if (!p.enabled) return res.json({ enabled: false });
+  const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : null);
+  res.json({
+    enabled: true,
+    afterTile: Number.isInteger(p.afterTile) ? p.afterTile : 2,
+    label: String(p.label || ''),
+    title: String(p.title || ''),
+    text: String(p.text || ''),
+    color: /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : '#4fd1e8',
+    button: p.button && safeUrl(p.button.url) ? { text: String(p.button.text || 'Learn more'), url: p.button.url } : null,
+    media: (p.media || [])
+      .filter((m) => m && /^[\w.-]+$/.test(m.file || '') && ['image', 'video'].includes(m.type))
+      .map((m) => ({ type: m.type, src: '/promo-media/' + m.file, alt: String(m.alt || '') })),
+  });
+});
+
 // ---------- family album (see album.js) ----------
 require('./album')(app);
 

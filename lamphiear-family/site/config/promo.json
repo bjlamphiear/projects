@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "afterTile": 2,
+  "label": "A message from our family business",
+  "title": "Polished Mobile Dental Hygiene",
+  "text": "Dental cleanings that come to you. Replace this with your own line.",
+  "button": { "text": "Book a visit", "url": "https://example.com" },
+  "color": "#4fd1e8",
+  "media": [
+    { "type": "image", "file": "ad-1.jpg", "alt": "Describe the ad image" }
+  ]
+}
