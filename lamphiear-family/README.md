@@ -160,10 +160,14 @@ Chat, sign-in accounts, polls and camera steering are all possible additions. Th
 
 ## Homepage promo ("message in a bottle")
 
-A card for the family business that you swim past on the homepage dive. It shows your ad images or videos (rotating every 6 seconds if there are several), a title, a line of text and a button.
+A card for the family business that you swim past on the homepage dive. It shows your ad images or videos, a title, a line of text and a button. Videos play muted, each to its end, then the next one starts; images stay 6 seconds. Videos only play while the card is on screen, and only the first one loads up front. The frame takes each ad's own shape (portrait Reels, square or landscape).
 
-1. Put the ad files in `site/config/promo/`. Use JPG, PNG or WebP images, or MP4 videos; videos play muted on a loop. Square or 4:5 portrait sizes fit best, such as 1080×1080 or 1080×1350, the usual Meta feed sizes.
-2. Edit `site/config/promo.json`: set `"enabled": true`, list the files under `media`, and fill in `title`, `text`, `button.url` (must start with `https://`) and `color`. `afterTile` sets where it appears: 2 means after the second tile.
+1. Put the ad files in `site/config/promo/`. Use JPG, PNG or WebP images, or MP4 (H.264) videos. Keep videos small; Meta exports are huge. To shrink one and make its poster image:
+   ```
+   ffmpeg -i ad.mp4 -an -vf "scale=720:-2,fps=30" -c:v libx264 -preset slow -crf 27 -movflags +faststart site/config/promo/ad.mp4
+   ffmpeg -i site/config/promo/ad.mp4 -frames:v 1 -q:v 4 site/config/promo/ad.jpg
+   ```
+2. Edit `site/config/promo.json`: set `"enabled": true`, list the files under `media` (`{"type": "video", "file": "ad.mp4", "poster": "ad.jpg", "alt": "…"}`), and fill in `title`, `text`, `button.url` (must start with `https://`) and `color`. `afterTile` sets where it appears: 2 means after the second tile.
 3. On the server, `git pull`. No restart is needed; the page reads the config each time.
 
 Tip: add tracking to the button link, e.g. `https://yoursite.com/?utm_source=lamphiearfamily&utm_medium=homepage`, to see these visits in your analytics.

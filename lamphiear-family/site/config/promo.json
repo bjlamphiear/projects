@@ -1,12 +1,18 @@
 {
-  "enabled": false,
+  "enabled": true,
   "afterTile": 2,
   "label": "A message from our family business",
   "title": "Polished Mobile Dental Hygiene",
-  "text": "Dental cleanings that come to you. Replace this with your own line.",
-  "button": { "text": "Book a visit", "url": "https://example.com" },
-  "color": "#4fd1e8",
+  "text": "Bringing more smiles to the world, one patient at a time.",
+  "button": {
+    "text": "Visit polishedrdhap.com",
+    "url": "https://polishedrdhap.com/?utm_source=lamphiearfamily&utm_medium=referral&utm_campaign=family_homepage"
+  },
+  "color": "#a3c0bd",
   "media": [
-    { "type": "image", "file": "ad-1.jpg", "alt": "Describe the ad image" }
+    { "type": "video", "file": "polished-everyone-anywhere.mp4", "poster": "polished-everyone-anywhere.jpg", "alt": "Polished ad: oral health care for everyone, anywhere. Our mobile services: dental cleaning, denture cleaning, special needs and fluoride." },
+    { "type": "video", "file": "polished-happiness.mp4", "poster": "polished-happiness.jpg", "alt": "Polished ad: happiness delivered with every smile, with the Polished van." },
+    { "type": "video", "file": "polished-smile-today.mp4", "poster": "polished-smile-today.jpg", "alt": "Polished ad: in-home cleanings. Let us visit you today. Start smiling today!" },
+    { "type": "video", "file": "polished-smiles-are-contagious.mp4", "poster": "polished-smiles-are-contagious.jpg", "alt": "Polished: a mobile dental hygiene service. Smiles are contagious." }
   ]
 }

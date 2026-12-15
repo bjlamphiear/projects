@@ -117,7 +117,12 @@ app.get('/api/promo', (req, res) => {
     button: p.button && safeUrl(p.button.url) ? { text: String(p.button.text || 'Learn more'), url: p.button.url } : null,
     media: (p.media || [])
       .filter((m) => m && /^[\w.-]+$/.test(m.file || '') && ['image', 'video'].includes(m.type))
-      .map((m) => ({ type: m.type, src: '/promo-media/' + m.file, alt: String(m.alt || '') })),
+      .map((m) => ({
+        type: m.type,
+        src: '/promo-media/' + m.file,
+        poster: /^[\w.-]+$/.test(m.poster || '') ? '/promo-media/' + m.poster : null,
+        alt: String(m.alt || ''),
+      })),
   });
 });
 
