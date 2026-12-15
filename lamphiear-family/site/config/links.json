@@ -4,7 +4,7 @@
   "tiles": [
     { "name": "Super Bowl Squares", "description": "Pick your squares for the big game", "url": "/squares/", "icon": "🏈", "color": "#5a6b2f" },
      { "name": "Chicken Coop", "description": "Check in on the ladies", "url": "/chickens/", "icon": "🐔", "color": "#b4432c" },
-   { "name": "Family Album", "description": "The kids and our trips", "url": "https://photos.lamphiearfamily.com/share/AbC123…", "icon": "🖼️", "color": "#e0a030" },
+   { "name": "Family Album", "description": "The kids and our trips", "url": "/album/", "icon": "🖼️", "color": "#e0a030" },
     { "name": "Movies & Music", "description": "Stream our movies, shows and music", "url": "https://movies.lamphiearfamily.com", "icon": "🎬", "color": "#7b4fc4" },
     { "name": "Cookbook", "description": "Family recipes", "url": "https://recipes.lamphiearfamily.com", "icon": "📖", "color": "#c0582f" },
     { "name": "Groceries", "description": "The shared shopping list", "url": "https://pantry.lamphiearfamily.com", "icon": "🛒", "color": "#2f8a57" }

@@ -96,6 +96,9 @@ app.post('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }))
 // ---------- chicken coop (see coop.js) ----------
 require('./coop')(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR });
 
+// ---------- family album (see album.js) ----------
+require('./album')(app);
+
 // ---------- Super Bowl squares ----------
 const SQUARES_FILE = 'squares.json';
 let squares = load(SQUARES_FILE, { games: {} });

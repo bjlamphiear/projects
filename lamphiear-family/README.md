@@ -158,6 +158,20 @@ curl -X POST http://<server-ip>:3000/api/coop/reading \
 
 Chat, sign-in accounts, polls and camera steering are all possible additions. They're left out for now to keep it simple and safe to run from home.
 
+## Family Album (`/album/`)
+
+Shows one Immich **shared album** inside the site, in the ocean style: grouped by month, with a full-screen viewer (swipe, arrow keys, videos play). The site fetches from Immich on the home network and passes the images through, so guests never touch Immich. Only that album's photos can be fetched, and only Immich's thumbnails/previews are served; those carry no EXIF or GPS data.
+
+Set in `.env`, then run `docker compose up -d site`:
+
+```
+IMMICH_URL=http://192.168.1.81:2283
+IMMICH_SHARE=https://photos.lamphiearfamily.com/s/lamphiearfamilyphotos
+IMMICH_SHARE_PASSWORD=          # only if the share link has a password
+```
+
+To change what guests see, add or remove photos in that album in Immich. The page picks up changes within 5 minutes.
+
 ## 4. Super Bowl squares
 
 **Why it's built in rather than taken from GitHub:** most squares projects on GitHub are one-off weekend projects. Many are abandoned. Many need a separate database or Firebase account, or have no admin controls. This one runs in the same container as everything else, keeps its data in a single file, and covers the whole game day:
