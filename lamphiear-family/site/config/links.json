@@ -7,7 +7,6 @@
    { "name": "Family Album", "description": "The kids and our trips", "url": "/album/", "icon": "🖼️", "color": "#e0a030" },
     { "name": "Movies & Music", "description": "Stream our movies, shows and music", "url": "https://movies.lamphiearfamily.com", "icon": "🎬", "color": "#7b4fc4" },
     { "name": "Cookbook", "description": "Family recipes", "url": "https://recipes.lamphiearfamily.com", "icon": "📖", "color": "#c0582f" },
-    { "name": "Groceries", "description": "The shared shopping list", "url": "https://pantry.lamphiearfamily.com", "icon": "🛒", "color": "#2f8a57" },
     { "name": "BL's Projects", "description": "What I'm building and tinkering with", "url": "/projects/", "icon": "🛠️", "color": "#3a8fb7" }
   ],
   "sections": []

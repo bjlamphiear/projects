@@ -142,7 +142,7 @@
     <section class="home">
       <div class="house">🏡</div>
       <p id="landed">Touchdown! Welcome home.</p>
-      <button onclick="scrollTo({ top: 0, behavior: 'smooth' })">✈️ Take off again</button>
+      <button id="takeoff">✈️ Take off again</button>
       <p class="privacy"><a href="/privacy">Privacy</a></p>
       <svg class="hills" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 120 C 200 60 360 70 520 110 S 860 150 1000 90 S 1160 70 1200 80 V190 H0Z" fill="#9fd48a"/>
@@ -279,6 +279,7 @@
       const top = document.querySelector('.top').offsetHeight;
       document.getElementById('meter').classList.toggle('hide', scrollY + innerHeight * 0.4 < top);
     }
+    document.getElementById('takeoff').addEventListener('click', () => window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }));
     addEventListener('scroll', updateMeter, { passive: true });
     addEventListener('resize', () => { labelAltitudes(); updateMeter(); placeFlyers(); });
 
