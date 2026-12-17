@@ -24,6 +24,11 @@
     .cell.admin { cursor: pointer; }
     .cell.win { background: var(--win); border-color: var(--win); font-weight: 700; color: #1d1500; box-shadow: 0 0 18px -2px var(--win); }
     .cell .q { position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; }
+    .cell .paid { position: absolute; bottom: 0; right: 2px; font-size: 9px; color: #7fe0a0; font-weight: 900; }
+    .payBar { position: sticky; bottom: 12px; margin-top: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: #008cff; background: rgba(0, 40, 80, .92); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+    .payBar .owed { font-size: 20px; font-weight: 800; }
+    ul.unpaid { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+    ul.unpaid li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
     .summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
     .adminPanel { margin-top: 24px; border-color: var(--accent); }
     .adminPanel h3 { margin: 18px 0 8px; font-size: 15px; }
@@ -33,7 +38,7 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="top"><a class="home" href="/squares/">← All boards</a><button class="secondary" id="adminBtn">Admin</button></header>
+    <header class="top"><a class="home" href="/squares/">← All boards</a><span><span id="acct"></span> <button class="secondary" id="adminBtn">Admin</button></span></header>
     <h1 id="title">Super Bowl Squares</h1>
     <p class="sub" id="meta"></p>
     <p id="notes" class="muted" style="white-space: pre-wrap;"></p>
@@ -43,6 +48,11 @@
       <div class="teamTop" id="teamTop"></div>
       <div class="teamSide" id="teamSide"></div>
       <div class="board" id="board"></div>
+    </div>
+
+    <div class="card payBar" id="payBar" hidden>
+      <div><div class="owed" id="owed"></div><div class="muted" style="font-size: 13px;" id="owedNote"></div></div>
+      <a class="btn venmo" id="payBtn" target="_blank" rel="noopener">Pay with Venmo</a>
     </div>
 
     <div class="summary" id="summary"></div>
@@ -56,6 +66,9 @@
         <button id="redrawBtn" class="secondary" style="flex: 0 1 auto;">Redraw numbers</button>
         <button id="deleteBtn" class="danger" style="flex: 0 1 auto;">Delete board</button>
       </div>
+      <h3>Payments</h3>
+      <p class="muted" style="margin: 0 0 6px; font-size: 14px;">Squares get a green ✓ once paid. Tap a square to mark it, or mark a whole person here.</p>
+      <ul class="unpaid" id="unpaidList"></ul>
       <h3>Scores</h3>
       <div id="scoreForm"></div>
       <h3>Settings</h3>
@@ -79,20 +92,32 @@
     </div>
   </div>
 
+  <dialog id="squareDlg">
+    <form method="dialog">
+      <strong id="sqTitle"></strong>
+      <p class="muted" id="sqInfo" style="margin: 6px 0 12px;"></p>
+      <div class="row"><button value="paid" id="sqPaid">Mark paid</button><button value="release" class="danger">Remove name</button><button value="cancel" class="secondary">Cancel</button></div>
+    </form>
+  </dialog>
+
   <dialog id="claimDlg">
     <form method="dialog" id="claimForm">
       <strong id="claimTitle">Claim this square</strong>
       <label style="margin-top: 12px;">Your name<input name="name" maxlength="24" required autocomplete="name"></label>
+      <p class="muted" id="claimPrice" style="margin: 0 0 10px; font-size: 14px;"></p>
       <div class="row"><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Claim it</button></div>
     </form>
   </dialog>
 
   <script src="/admin.js"></script>
+  <script src="/account.js"></script>
   <script>
     const id = new URLSearchParams(location.search).get('id');
     const Q = [['q1', 'Q1'], ['q2', 'Half'], ['q3', 'Q3'], ['q4', 'Final']];
     let game = null;
     let busy = false;
+    let venmo = null;
+    fetch('/api/support').then((r) => r.json()).then((s) => { venmo = s.venmo; if (game) render(); }).catch(() => {});
     const err = (m) => (document.getElementById('err').textContent = m || '');
     const myName = () => (localStorage.getItem('squaresName') || '').toLowerCase();
 
@@ -130,7 +155,7 @@
           if (s && me && s.name.toLowerCase() === me) cls.push('mine');
           if (winAt[i]) cls.push('win');
           if (Admin.on) cls.push('admin');
-          html += `<div class="${cls.join(' ')}" data-i="${i}">${winAt[i] ? `<span class="q">${winAt[i].join(' ')}</span>` : ''}${s ? esc(s.name) : (g.locked ? '' : '+')}</div>`;
+          html += `<div class="${cls.join(' ')}" data-i="${i}">${winAt[i] ? `<span class="q">${winAt[i].join(' ')}</span>` : ''}${s && s.paid && g.price ? '<span class="paid" title="Paid">✓</span>' : ''}${s ? esc(s.name) : (g.locked ? '' : '+')}</div>`;
         }
       }
       document.getElementById('board').innerHTML = html;
@@ -142,7 +167,25 @@
           <div class="muted">${w ? 'Winner: <strong>' + esc(w.name || '(empty square)') + '</strong>' : 'Not played yet'}</div></div>`;
       }).join('');
 
+      renderPay();
       renderAdmin();
+    }
+
+    // Money: each square costs the board's price; pay the total for your unpaid squares by Venmo.
+    function renderPay() {
+      const g = game, me = myName();
+      const mine = me ? g.squares.filter((s) => s && s.name.toLowerCase() === me) : [];
+      const unpaid = mine.filter((s) => !s.paid).length;
+      const bar = document.getElementById('payBar');
+      bar.hidden = !(g.price > 0 && unpaid > 0 && venmo);
+      if (bar.hidden) return;
+      const amount = Math.round(unpaid * g.price * 100) / 100;
+      const name = mine[0].name;
+      document.getElementById('owed').textContent = `${fmtMoney(amount)} for ${unpaid} square${unpaid === 1 ? '' : 's'}`;
+      document.getElementById('owedNote').textContent = `${fmtMoney(g.price)} each · squares get a ✓ once BL sees the payment`;
+      const btn = document.getElementById('payBtn');
+      btn.textContent = `Pay ${fmtMoney(amount)} with Venmo`;
+      btn.href = venmoUrl(venmo, amount, `🏈 ${g.title}: ${name}, ${unpaid} square${unpaid === 1 ? '' : 's'}`);
     }
 
     function renderAdmin() {
@@ -154,6 +197,11 @@
       const lock = document.getElementById('lockBtn');
       lock.textContent = g.locked ? 'Unlock board' : (g.digits ? 'Lock board' : 'Lock board & draw numbers');
       document.getElementById('redrawBtn').disabled = !g.digits;
+      const owe = {};
+      for (const s of g.squares) if (s) { const k = s.name.toLowerCase(); (owe[k] ||= { name: s.name, n: 0, unpaid: 0 }); owe[k].n++; if (!s.paid) owe[k].unpaid++; }
+      const people = Object.values(owe).sort((a, b) => b.unpaid - a.unpaid || a.name.localeCompare(b.name));
+      document.getElementById('unpaidList').innerHTML = people.length ? people.map((p) => `<li><span>${esc(p.name)} · ${p.n} square${p.n === 1 ? '' : 's'}${g.price ? ` · ${p.unpaid ? '<strong class="error">' + fmtMoney(p.unpaid * g.price) + ' owed</strong>' : '<span style="color:#7fe0a0">paid ✓</span>'}` : ''}</span>
+        <button class="secondary" style="padding: 2px 10px; font-size: 13px;" data-paidall="${esc(p.name)}" data-v="${p.unpaid ? 1 : 0}">${p.unpaid ? 'Mark all paid' : 'Mark unpaid'}</button></li>`).join('') : '<li class="muted">No squares taken yet.</li>';
       const sf = document.getElementById('scoreForm');
       if (!sf.dataset.built) {
         sf.innerHTML = Q.map(([q, label]) => `
@@ -191,14 +239,25 @@
       if (!cell || busy) return;
       const i = +cell.dataset.i, s = game.squares[i];
       if (Admin.on) {
-        if (s) { if (confirm(`Remove ${s.name} from this square?`)) adminAct({ action: 'release', index: i }); }
-        else { const name = prompt('Put whose name on this square?'); if (name) adminAct({ action: 'assign', index: i, name }); }
+        if (s) {
+          const dlg = document.getElementById('squareDlg');
+          document.getElementById('sqTitle').textContent = s.name;
+          document.getElementById('sqInfo').textContent = s.paid ? 'Paid ✓' : game.price ? `Not paid yet (${fmtMoney(game.price)})` : 'Free board';
+          document.getElementById('sqPaid').textContent = s.paid ? 'Mark unpaid' : 'Mark paid';
+          dlg.returnValue = '';
+          dlg.onclose = () => {
+            if (dlg.returnValue === 'paid') adminAct({ action: 'paid', index: i, paid: !s.paid });
+            if (dlg.returnValue === 'release' && confirm(`Remove ${s.name} from this square?`)) adminAct({ action: 'release', index: i });
+          };
+          dlg.showModal();
+        } else { const name = prompt('Put whose name on this square?'); if (name) adminAct({ action: 'assign', index: i, name }); }
         return;
       }
       if (s || game.locked) return;
       const dlg = document.getElementById('claimDlg');
       const form = document.getElementById('claimForm');
-      form.elements.name.value = localStorage.getItem('squaresName') || '';
+      form.elements.name.value = localStorage.getItem('squaresName') || Account.me?.name || '';
+      document.getElementById('claimPrice').textContent = game.price ? `${fmtMoney(game.price)} per square. You'll pay by Venmo after picking.` : '';
       dlg.returnValue = '';
       dlg.showModal();
       dlg.onclose = async () => {
@@ -217,6 +276,10 @@
       };
     });
 
+    document.getElementById('unpaidList').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-paidall]');
+      if (b) adminAct({ action: 'paidAll', name: b.dataset.paidall, paid: b.dataset.v === '1' });
+    });
     document.getElementById('adminBtn').addEventListener('click', async () => {
       if (Admin.on) Admin.logout(); else await Admin.login();
       document.getElementById('scoreForm').dataset.built = '';
@@ -236,6 +299,7 @@
         payouts: { q1: f.q1, q2: f.q2, q3: f.q3, q4: f.q4 } });
     });
 
+    Account.onChange(() => { document.getElementById('scoreForm').dataset.built = ''; if (game) render(); });
     if (!id) err('No board selected.'); else { load(); setInterval(() => { if (!busy && !document.querySelector('dialog[open]')) load(); }, 15000); }
   </script>
 </body>

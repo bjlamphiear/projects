@@ -1,0 +1,15 @@
+{
+  "venmo": "Brian-Lamphiear",
+  "feed": {
+    "title": "Buy the Girls Feed",
+    "text": "Treats, scratch grains and mealworms aren't free! Chip in and the ladies will thank you with eggs.",
+    "note": "🌽 Feed for the girls",
+    "amounts": [3, 5, 10]
+  },
+  "beer": {
+    "title": "Buy BL a Beer",
+    "text": "Like what I'm building? Buy me a beer and I'll keep the projects coming.",
+    "note": "🍺 A beer for BL",
+    "amounts": [5, 10, 20]
+  }
+}

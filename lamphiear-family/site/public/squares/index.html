@@ -9,7 +9,7 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="top"><a class="home" href="/">← Home</a><button class="secondary" id="adminBtn">Admin</button></header>
+    <header class="top"><a class="home" href="/">← Home</a><span><span id="acct"></span> <button class="secondary" id="adminBtn">Admin</button></span></header>
     <h1>🏈 Super Bowl Squares</h1>
     <p class="sub">Pick a board, tap an empty square, and put your name on it. Numbers are drawn after the board locks.</p>
 
@@ -40,6 +40,7 @@
     </div>
   </div>
   <script src="/admin.js"></script>
+  <script src="/account.js"></script>
   <script>
     async function loadGames() {
       const games = await (await fetch('/api/squares/games')).json();
@@ -73,6 +74,7 @@
         location.href = 'game.html?id=' + g.id;
       } catch (err) { document.getElementById('createErr').textContent = err.message; showAdmin(); }
     });
+    Account.onChange(showAdmin);
     showAdmin();
     loadGames();
   </script>

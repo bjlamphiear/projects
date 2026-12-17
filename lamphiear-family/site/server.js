@@ -54,6 +54,8 @@ function rateLimit(bucket, max, windowMs) {
 }
 
 function requireAdmin(req, res, next) {
+  // A signed-in 👑 account (ADMIN_EMAILS) counts as admin too.
+  if (req.user?.admin) return next();
   if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD is not set on the server' });
   // Wrong passwords are limited to 10 per 15 minutes per IP.
   const failKey = 'adminfail|' + req.ip;
@@ -82,6 +84,17 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', (req, res, next) => (req.method === 'GET' ? next() : rateLimit('post', 60, 60 * 1000)(req, res, next)));
 
+// ---------- Google sign-in + accounts (see auth.js) ----------
+const auth = require('./auth')(app, { load, save, tooMany });
+
+function readConfig(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, file), 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
 // ---------- homepage links ----------
 app.get('/api/links', (req, res) => {
   try {
@@ -94,7 +107,51 @@ app.get('/api/links', (req, res) => {
 app.post('/api/admin/check', requireAdmin, (req, res) => res.json({ ok: true }));
 
 // ---------- chicken coop (see coop.js) ----------
-require('./coop')(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR });
+const coopStats = require('./coop')(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR, auth });
+
+// ---------- Chicken Chat (see chat.js) ----------
+require('./chat')(app, { load, save, tooMany, requireAdmin, auth, coopStats });
+
+// ---------- Venmo buttons (config/support.json) ----------
+// The site never touches money: buttons open Venmo with the amount and a note filled in.
+app.get('/api/support', (req, res) => {
+  const c = readConfig('support.json', {});
+  const venmo = /^[A-Za-z0-9_-]{5,30}$/.test(c.venmo || '') ? c.venmo : null;
+  const button = (b) =>
+    b && b.enabled !== false && venmo
+      ? {
+          title: String(b.title || ''),
+          text: String(b.text || ''),
+          note: String(b.note || '').slice(0, 120),
+          amounts: (Array.isArray(b.amounts) ? b.amounts : []).map(Number).filter((n) => n > 0 && n <= 500).slice(0, 4),
+        }
+      : null;
+  res.json({ venmo, feed: button(c.feed), beer: button(c.beer) });
+});
+
+// ---------- BL's projects (config/projects.json + images in config/projects/) ----------
+app.use('/project-images', express.static(path.join(CONFIG_DIR, 'projects'), { maxAge: '1h' }));
+app.get('/api/projects', (req, res) => {
+  const c = readConfig('projects.json', { projects: [] });
+  const safeUrl = (u) => (/^(https:\/\/|\/(?!\/))/.test(u || '') ? u : null);
+  res.json({
+    title: String(c.title || 'Projects'),
+    intro: String(c.intro || ''),
+    projects: (c.projects || []).map((p) => ({
+      title: String(p.title || ''),
+      category: String(p.category || ''),
+      status: ['idea', 'building', 'done', 'paused'].includes(p.status) ? p.status : 'building',
+      date: /^\d{4}-\d{2}(-\d{2})?$/.test(p.date || '') ? p.date : null,
+      excerpt: String(p.excerpt || ''),
+      icon: String(p.icon || '🛠️').slice(0, 8),
+      color: /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : '#4fd1e8',
+      image: /^[\w.-]+$/.test(p.image || '') ? '/project-images/' + p.image : null,
+      url: safeUrl(p.url),
+      tags: (p.tags || []).map(String).slice(0, 5),
+      featured: !!p.featured,
+    })),
+  });
+});
 
 // ---------- homepage promo (config/promo.json + files in config/promo/) ----------
 app.use('/promo-media', express.static(path.join(CONFIG_DIR, 'promo'), { maxAge: '1h' }));
@@ -252,6 +309,17 @@ app.post('/api/squares/games/:id/admin', requireAdmin, (req, res) => {
     case 'update':
       applyGameFields(game, b);
       break;
+    case 'paid': {
+      const i = Number(b.index);
+      if (!Number.isInteger(i) || i < 0 || i > 99 || !game.squares[i]) return res.status(400).json({ error: 'Bad square' });
+      game.squares[i].paid = !!b.paid;
+      break;
+    }
+    case 'paidAll': {
+      const name = cleanText(b.name, 24).toLowerCase();
+      for (const sq of game.squares) if (sq && sq.name.toLowerCase() === name) sq.paid = !!b.paid;
+      break;
+    }
     case 'release': {
       const i = Number(b.index);
       if (!Number.isInteger(i) || i < 0 || i > 99) return res.status(400).json({ error: 'Bad square' });

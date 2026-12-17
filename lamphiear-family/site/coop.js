@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-module.exports = function coop(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR }) {
+module.exports = function coop(app, { express, load, save, requireAdmin, requireCoopKey, safeEqual, DATA_DIR, CONFIG_DIR, auth }) {
   // ---------- config ----------
   const DEFAULTS = {
     name: 'The Coop',
@@ -140,7 +140,8 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     commands = commands.filter((c) => now - c.at < 10 * 60 * 1000);
   }
 
-  function feedingState(clientId, ip) {
+  // uid: the signed-in account, when Google sign-in is on.
+  function feedingState(clientId, ip, uid) {
     sweep();
     const cfg = config();
     const f = cfg.feeding;
@@ -151,10 +152,10 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     const hash = ipHash(ip);
     const todays = [
       ...feeds.log.filter((x) => dayKey(x.t, tz) === today),
-      ...commands.filter((c) => c.type === 'feed' && c.status === 'pending').map((c) => ({ t: c.at, clientId: c.clientId, ip: ipHash(c.ip) })),
+      ...commands.filter((c) => c.type === 'feed' && c.status === 'pending').map((c) => ({ t: c.at, clientId: c.clientId, uid: c.uid, ip: ipHash(c.ip) })),
     ];
     const flockToday = todays.length;
-    const mine = todays.filter((x) => (clientId && x.clientId === clientId)).length;
+    const mine = todays.filter((x) => (uid ? x.uid === uid : clientId && x.clientId === clientId)).length;
     // Everyone on one home network shares an IP, so allow several "people" per IP before blocking.
     const fromIp = todays.filter((x) => x.ip === hash).length;
     const lastFeed = Math.max(0, ...todays.map((x) => x.t));
@@ -163,6 +164,7 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     let reason = null;
     let waitUntil = null;
     if (!f.enabled) reason = 'Feeding is turned off right now.';
+    else if (auth.enabled && !uid) reason = 'Sign in to feed the ladies.';
     else if (!deviceOnline()) reason = 'The feeder is offline.';
     else if (f.sunriseToSunset && !sun.isDay) {
       reason = 'The ladies are asleep. Feeding opens at sunrise.';
@@ -178,6 +180,7 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
       reason,
       waitUntil,
       needsCode: !!f.familyCode,
+      needsSignIn: auth.enabled,
       mineToday: mine,
       perPersonPerDay: f.perPersonPerDay,
       flockToday,
@@ -186,15 +189,41 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     };
   }
 
+  // Ledger keys are "u:<account id>" for signed-in feeders, or a typed name.
+  const who = (key) => {
+    if (key && key.startsWith('u:')) {
+      const u = auth.publicUser(key.slice(2));
+      return u ? { name: u.name, hen: u.hen, uid: u.id } : { name: 'Former member', hen: '🥚' };
+    }
+    return { name: key || '', hen: '' };
+  };
+  const ledgerKey = (x) => (x.uid ? 'u:' + x.uid : x.name || '');
+  const thisMonth = () => dayKey(Date.now(), config().location.timezone).slice(0, 7);
+  const coopStats = {
+    feedsBy: (uid) => feeds.allTime['u:' + uid] || 0,
+    monthRanks() {
+      const out = {};
+      Object.entries(feeds.months[thisMonth()] || {})
+        .filter(([k]) => k.startsWith('u:'))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .forEach(([k], i) => (out[k.slice(2)] = i + 1));
+      return out;
+    },
+  };
+
   app.get('/api/coop/live', (req, res) => {
     const cfg = config();
     const now = Date.now();
-    const month = dayKey(now, cfg.location.timezone).slice(0, 7);
+    const tz = cfg.location.timezone;
+    const month = dayKey(now, tz).slice(0, 7);
+    const today = dayKey(now, tz);
     const top = (obj) =>
       Object.entries(obj || {})
-        .map(([name, count]) => ({ name, count }))
+        .map(([key, count]) => ({ ...who(key), count }))
         .sort((a, b) => b.count - a.count)
         .slice(0, 10);
+    const last = feeds.log[feeds.log.length - 1];
     const lightsWait = lastLights + cfg.lights.cooldownSeconds * 1000;
     res.json({
       name: cfg.name,
@@ -202,10 +231,12 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
       cameras: cfg.cameras,
       device: { online: deviceOnline(), lastSeen: lastPoll || null },
       sun: daylight(now, cfg.location),
-      feeding: feedingState(cleanText(req.query.clientId, 40), req.ip),
+      feeding: feedingState(cleanText(req.query.clientId, 40), req.ip, req.user?.id),
       lights: { enabled: cfg.lights.enabled, open: cfg.lights.enabled && deviceOnline() && now >= lightsWait, waitUntil: now < lightsWait ? lightsWait : null },
       totalFeeds: feeds.total,
-      recentFeeds: feeds.log.slice(-8).reverse().map((x) => ({ t: x.t, name: x.name })),
+      feedsToday: feeds.log.filter((x) => dayKey(x.t, tz) === today).length,
+      lastFeeder: last ? who(ledgerKey(last)).name || null : null,
+      recentFeeds: feeds.log.slice(-10).reverse().map((x) => ({ t: x.t, ...who(ledgerKey(x)), count: x.uid ? coopStats.feedsBy(x.uid) : 0 })),
       hallOfFeed: { month: top(feeds.months[month]), allTime: top(feeds.allTime) },
     });
   });
@@ -217,9 +248,13 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     if (cfg.feeding.familyCode && !safeEqual(cleanText(req.body?.code, 60), cfg.feeding.familyCode)) {
       return res.status(403).json({ error: 'That family code is not right.' });
     }
-    const state = feedingState(clientId, req.ip);
+    if (auth.enabled && !req.user) return res.status(401).json({ error: 'Sign in to feed the ladies.' });
+    const state = feedingState(clientId, req.ip, req.user?.id);
     if (!state.open) return res.status(409).json({ error: state.reason });
-    const cmd = { id: crypto.randomBytes(6).toString('hex'), type: 'feed', at: Date.now(), status: 'pending', clientId, ip: req.ip, name: cleanText(req.body?.name, 24) };
+    const cmd = {
+      id: crypto.randomBytes(6).toString('hex'), type: 'feed', at: Date.now(), status: 'pending', clientId, ip: req.ip,
+      uid: req.user?.id, name: req.user ? '' : cleanText(req.body?.name, 24),
+    };
     commands.push(cmd);
     res.json({ id: cmd.id });
   });
@@ -252,15 +287,16 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
       c.status = 'sent';
       out.push(c.type === 'lights' ? { id: c.id, type: 'lights', seconds: c.seconds } : { id: c.id, type: c.type });
       if (c.type === 'feed') {
-        const name = c.name || '';
+        const entry = { t: c.at, name: c.name || '', uid: c.uid, clientId: c.clientId, ip: ipHash(c.ip) };
+        const key = ledgerKey(entry);
         feeds.total += 1;
-        feeds.log.push({ t: c.at, name, clientId: c.clientId, ip: ipHash(c.ip) });
+        feeds.log.push(entry);
         if (feeds.log.length > 3000) feeds.log = feeds.log.slice(-3000);
-        if (name) {
+        if (key) {
           const month = dayKey(c.at, tz).slice(0, 7);
           feeds.months[month] ||= {};
-          feeds.months[month][name] = (feeds.months[month][name] || 0) + 1;
-          feeds.allTime[name] = (feeds.allTime[name] || 0) + 1;
+          feeds.months[month][key] = (feeds.months[month][key] || 0) + 1;
+          feeds.allTime[key] = (feeds.allTime[key] || 0) + 1;
         }
         save(FEEDS_FILE, feeds);
       }
@@ -315,4 +351,6 @@ module.exports = function coop(app, { express, load, save, requireAdmin, require
     save(EGGS_FILE, eggs);
     res.json({ ok: true, removed: removed || null });
   });
+
+  return coopStats;
 };

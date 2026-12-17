@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BL's Projects · Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .wrap { max-width: 1180px; }
+    .masthead { text-align: center; padding: 18px 0 10px; }
+    .masthead h1 { font-size: clamp(34px, 6vw, 54px); margin: 0; letter-spacing: -0.02em; }
+    .masthead .tag { color: var(--accent); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; font-size: 13px; }
+    .masthead p { max-width: 640px; margin: 10px auto 0; color: var(--muted); }
+    .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 22px 0 26px; }
+    .chips button { padding: 5px 14px; font-size: 14px; border-radius: 999px; background: transparent; color: var(--muted); border-color: var(--line); }
+    .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    aside { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; }
+    @media (max-width: 900px) { aside { position: static; } }
+
+    .post { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-decoration: none; color: inherit; transition: transform .15s, border-color .15s, box-shadow .15s; }
+    a.post:hover { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 14px 40px -18px var(--c); }
+    .thumb { aspect-ratio: 16 / 9; position: relative; display: grid; place-items: center; font-size: 64px; overflow: hidden;
+      background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--c) 35%, #021a33), #021a33); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .thumb .emoji { filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); transition: transform .3s; }
+    a.post:hover .thumb .emoji { transform: scale(1.08) rotate(-4deg); }
+    .status { position: absolute; top: 10px; left: 10px; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(4px); }
+    .status.done { background: rgba(47, 138, 87, .9); } .status.building { background: rgba(224, 160, 48, .92); color: #2a1b00; } .status.idea { background: rgba(123, 79, 196, .9); }
+    .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .cat { color: var(--c); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+    .post h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+    .post .ex { color: var(--muted); font-size: 14px; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .meta { margin-top: auto; padding-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .meta .av { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; font-size: 13px; }
+    .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tags span { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+    .featured { display: grid; grid-template-columns: 1.15fr 1fr; margin-bottom: 22px; }
+    .featured .thumb { aspect-ratio: auto; min-height: 260px; font-size: 96px; }
+    .featured .body { padding: 22px 24px; justify-content: center; }
+    .featured h3 { font-size: 28px; }
+    .featured .ex { -webkit-line-clamp: 5; font-size: 15px; }
+    .featured .kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--accent); }
+    @media (max-width: 700px) { .featured { grid-template-columns: 1fr; } .featured .thumb { min-height: 0; aspect-ratio: 16 / 9; } }
+    .posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+
+    .about { text-align: center; }
+    .about .face { font-size: 44px; }
+    .beer { border-color: #e0a030; background: linear-gradient(160deg, rgba(224, 160, 48, .18), rgba(255,255,255,.04)); }
+    .empty { text-align: center; padding: 40px 0; }
+    /* On phones the beer card sits right under the featured project instead of at the very bottom. */
+    #beerTipM { display: none; margin-bottom: 18px; }
+    @media (max-width: 900px) { #beerTipM { display: block; } #beerTipM[hidden] { display: none; } #beerTip { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a class="home" href="/">← Home</a></header>
+
+    <div class="masthead">
+      <div class="tag">Building all the things</div>
+      <h1 id="title">BL's Projects</h1>
+      <p id="intro"></p>
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <div class="layout">
+      <main>
+        <div id="featured"></div>
+        <div class="card beer" id="beerTipM"></div>
+        <div class="posts" id="posts"></div>
+      </main>
+      <aside>
+        <div class="card about">
+          <div class="face">🧔‍♂️🛠️</div>
+          <strong>Hi, I'm BL</strong>
+          <p class="muted" style="font-size: 14px; margin: 6px 0 0;">Dad, chicken keeper and serial tinkerer. I self-host our family's stuff and write up what I build so you can steal the good ideas.</p>
+        </div>
+        <div class="card beer" id="beerTip"></div>
+        <div class="card">
+          <strong>Status key</strong>
+          <ul class="muted" style="font-size: 14px; padding-left: 18px; margin: 6px 0 0;">
+            <li>🔨 Building: in the works now</li>
+            <li>✅ Done: working in the house</li>
+            <li>💡 Idea: on the someday list</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    <footer>Made in the garage. Questions or ideas? Find me in the Chicken Chat.</footer>
+  </div>
+
+  <script src="/admin.js"></script>
+  <script>
+    const STATUS = { building: '🔨 Building', done: '✅ Done', idea: '💡 Idea', paused: '⏸ Paused' };
+    const month = (d) => (d ? new Date(d + (d.length === 7 ? '-01' : '') + 'T12:00:00').toLocaleDateString([], { month: 'short', year: 'numeric' }) : '');
+    let all = [], filter = 'All';
+
+    function card(p, featured) {
+      const tag = p.url ? 'a' : 'div';
+      const href = p.url ? ` href="${esc(p.url)}"${p.url.startsWith('https://') ? ' target="_blank" rel="noopener"' : ''}` : '';
+      return `<${tag} class="card post${featured ? ' featured' : ''}" style="--c:${p.color}"${href}>
+        <div class="thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : `<span class="emoji">${esc(p.icon)}</span>`}<span class="status ${p.status}">${STATUS[p.status]}</span></div>
+        <div class="body">
+          ${featured ? '<div class="kicker">★ FEATURED PROJECT</div>' : ''}
+          <div class="cat">${esc(p.category)}</div>
+          <h3>${esc(p.title)}</h3>
+          <p class="ex">${esc(p.excerpt)}</p>
+          ${p.tags.length ? `<div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+          <div class="meta"><span class="av">🧔‍♂️</span>BL${p.date ? ' · ' + month(p.date) : ''}</div>
+        </div>
+      </${tag}>`;
+    }
+
+    function render() {
+      const list = filter === 'All' ? all : all.filter((p) => p.category === filter);
+      const feat = filter === 'All' ? list.find((p) => p.featured) : null;
+      document.getElementById('featured').innerHTML = feat ? card(feat, true) : '';
+      const rest = list.filter((p) => p !== feat);
+      document.getElementById('posts').innerHTML = rest.map((p) => card(p)).join('') || (feat ? '' : '<p class="muted empty">Nothing here yet.</p>');
+      document.querySelectorAll('#chips button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === filter));
+    }
+
+    fetch('/api/projects').then((r) => r.json()).then((d) => {
+      document.getElementById('title').textContent = d.title;
+      document.title = d.title + ' · Lamphiear Family';
+      document.getElementById('intro').textContent = d.intro;
+      // Newest first; undated ideas go last.
+      all = d.projects.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const cats = ['All', ...new Set(all.map((p) => p.category).filter(Boolean))];
+      const chips = document.getElementById('chips');
+      chips.innerHTML = cats.length > 2 ? cats.map((c) => `<button data-cat="${esc(c)}">${esc(c)}</button>`).join('') : '';
+      chips.onclick = (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.cat; render(); } };
+      render();
+    });
+    renderTip(document.getElementById('beerTip'), 'beer', '🍺');
+    renderTip(document.getElementById('beerTipM'), 'beer', '🍺');
+  </script>
+</body>
+</html>

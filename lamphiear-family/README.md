@@ -156,7 +156,7 @@ curl -X POST http://<server-ip>:3000/api/coop/reading \
 
 ### Ideas for later
 
-Chat, sign-in accounts, polls and camera steering are all possible additions. They're left out for now to keep it simple and safe to run from home.
+Polls and camera steering are possible additions. Chat and sign-in are below.
 
 ## Homepage promo ("message in a bottle")
 
@@ -186,6 +186,51 @@ IMMICH_SHARE_PASSWORD=          # only if the share link has a password
 
 To change what guests see, add or remove photos in that album in Immich. The page picks up changes within 5 minutes.
 
+## Google sign-in, Chicken Chat and the Feed Ledger
+
+On the coop page, **anyone can read the Chicken Chat**, but only people signed in with Google can post or ❤️ messages. Nobody has to be approved. When sign-in is on, **feeding also needs sign-in**: limits are per account, and feeds go on the **Feed Ledger** and **Hall of Feed** under the person's display name. These count feeds, never money.
+
+- **What's stored:** a display name (defaults to "First L.", changeable), a bird emoji and Google's account id. No email address and no photo.
+- **Chat rules:** plain text only (no HTML, no clickable links), 300 characters, one message every 3 seconds and 12 a minute per person. It keeps the last 300 messages.
+- **Badges:** 👑 for the accounts in `ADMIN_EMAILS`; 🥇🥈🥉 for this month's top feeders; 🌽 with the person's all-time feed count.
+- **Moderation:** sign in with an `ADMIN_EMAILS` account (or turn on Admin with the password). Hover a message to see 🗑 delete or ⛔ ban. A ban removes the person's messages and stops them signing in again. People can delete their own messages. A 👑 account is also Admin on every page, so it doesn't need the password.
+
+### Turn it on (about 10 minutes)
+
+1. Go to <https://console.cloud.google.com/>, create a project (e.g. "LamphiearFamily").
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform → Branding/Audience):
+   - User type **External**. App name "Lamphiear Family", your support email, and `lamphiearfamily.com` as an authorized domain.
+   - Scopes: only `openid`, `email` and `profile`, the defaults. These don't need Google's review.
+   - Under **Audience**, click **Publish app**. Otherwise only the test users you list can sign in.
+3. **Credentials → Create credentials → OAuth client ID → Web application.**
+   - Authorized redirect URI: `https://lamphiearfamily.com/auth/google/callback`
+   - Copy the **Client ID** and **Client secret**.
+4. Add them to `.env` on the server (never commit `.env`), then `docker compose up -d site`:
+   ```
+   PUBLIC_URL=https://lamphiearfamily.com
+   GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
+   ADMIN_EMAILS=you@gmail.com
+   ```
+
+Until those are set, the chat shows "sign-in coming soon" and feeding works as before (typed name, optional family code).
+
+## Venmo buttons ("Buy the Girls Feed", "Buy BL a Beer", squares)
+
+The site never handles money. Each button opens Venmo with the amount and a note filled in, so on a phone it jumps straight into the Venmo app. Edit `site/config/support.json`:
+
+- `venmo` is the Venmo username, without the @.
+- `feed` is the card on the coop page and `beer` is the card on the projects page. Each has a title, a line of text, the Venmo note and up to 4 amount buttons. There's always an "Other $" box too.
+- Remove a card with `"enabled": false`.
+
+No restart is needed.
+
+## BL's Projects (`/projects/`)
+
+A blog-style page of what you're building. It has a featured project, category filters, cards showing status (🔨 Building, ✅ Done, 💡 Idea, ⏸ Paused) and the month, and the Buy BL a Beer card.
+
+Edit `site/config/projects.json`. Each project has `title`, `category`, `status`, `date` (`2026-12`), `excerpt`, `icon` (an emoji), `color`, `tags`, and optional `url` and `featured: true`. For a photo instead of an emoji, put it in `site/config/projects/` and set `"image": "coop.jpg"`; 16:9 works best. No restart is needed.
+
 ## 4. Super Bowl squares
 
 **Why it's built in rather than taken from GitHub:** most squares projects on GitHub are one-off weekend projects. Many are abandoned. Many need a separate database or Firebase account, or have no admin controls. This one runs in the same container as everything else, keeps its data in a single file, and covers the whole game day:
@@ -196,3 +241,5 @@ To change what guests see, add or remove photos in that album in Immich. The pag
 4. **Enter the score** after each quarter. The winning square lights up, and the winner and payout appear under the board.
 
 Admins can also fill in or clear squares for people who paid in person, unlock, redraw numbers, or delete a board.
+
+**Paying:** when a board has a price, anyone with squares sees a **Pay $X with Venmo** bar: price × their unpaid squares, with a note naming the board and the person. When the money arrives in Venmo, an admin taps the square (or uses **Payments → Mark all paid** for that person) and it gets a green ✓. The Payments list shows who still owes what.

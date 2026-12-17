@@ -1,0 +1,64 @@
+{
+  "title": "BL's Projects",
+  "intro": "Smart home, self-hosting, chickens and whatever else I'm tinkering with in the garage. These are placeholders for now; real write-ups are coming.",
+  "projects": [
+    {
+      "title": "LamphiearFamily.com",
+      "category": "Self-hosting",
+      "status": "building",
+      "date": "2026-12",
+      "icon": "🌊",
+      "color": "#4fd1e8",
+      "featured": true,
+      "excerpt": "This site! A family homepage running on our home server behind Caddy and CrowdSec, with a photo album, Super Bowl squares and the coop cam.",
+      "tags": ["Docker", "Caddy", "Node"],
+      "url": "/"
+    },
+    {
+      "title": "The Smart Chicken Coop",
+      "category": "ESP32",
+      "status": "building",
+      "date": "2026-12",
+      "icon": "🐔",
+      "color": "#ff6f4f",
+      "excerpt": "An ESP32 that reads coop temperature and humidity, runs a treat feeder anyone can press from the website, and flips the lights on.",
+      "tags": ["ESP32", "Arduino", "3D printing"],
+      "url": "/chickens/"
+    },
+    {
+      "title": "Home Lab Rebuild",
+      "category": "Home Lab",
+      "status": "building",
+      "date": "2026-11",
+      "icon": "🖥️",
+      "color": "#7b4fc4",
+      "excerpt": "Proxmox, TrueNAS and an Ubuntu VM running Immich, Jellyfin, Mealie and Grocy. Notes on what worked, what broke and what I'd do differently."
+    },
+    {
+      "title": "Frigate Camera Setup",
+      "category": "Home Assistant",
+      "status": "done",
+      "date": "2026-10",
+      "icon": "📹",
+      "color": "#2f8a57",
+      "excerpt": "Local AI object detection on our cameras with Frigate, wired into Home Assistant notifications. No cloud subscriptions."
+    },
+    {
+      "title": "Z-Wave Everything",
+      "category": "Home Assistant",
+      "status": "done",
+      "date": "2026-09",
+      "icon": "💡",
+      "color": "#e0a030",
+      "excerpt": "Switches, locks and sensors on Z-Wave JS, with automations that actually make the house easier to live in."
+    },
+    {
+      "title": "Backyard Weather Station",
+      "category": "ESP32",
+      "status": "idea",
+      "icon": "🌦️",
+      "color": "#c0582f",
+      "excerpt": "Wind, rain and temperature from the backyard, logged to Home Assistant and shown on the coop page."
+    }
+  ]
+}
