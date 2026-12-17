@@ -1,18 +1,78 @@
 {
   "title": "BL's Projects",
-  "intro": "Smart home, self-hosting, chickens and whatever else I'm tinkering with in the garage. These are placeholders for now; real write-ups are coming.",
+  "intro": "Smart home, self-hosting, 3D printing, lasers, chickens, the van and whatever else I'm tinkering with in the garage. These are placeholders for now; real write-ups are coming.",
   "projects": [
     {
       "title": "LamphiearFamily.com",
       "category": "Self-hosting",
       "status": "building",
       "date": "2026-12",
-      "icon": "🌊",
+      "icon": "✈️",
       "color": "#4fd1e8",
       "featured": true,
       "excerpt": "This site! A family homepage running on our home server behind Caddy and CrowdSec, with a photo album, Super Bowl squares and the coop cam.",
-      "tags": ["Docker", "Caddy", "Node"],
+      "tags": [
+        "Docker",
+        "Caddy",
+        "Node"
+      ],
       "url": "/"
+    },
+    {
+      "title": "Voron 3D Printer",
+      "category": "3D Printing",
+      "status": "building",
+      "date": "2026-12",
+      "icon": "🖨️",
+      "color": "#e0443c",
+      "excerpt": "Building and tuning my Voron, the open-source CoreXY printer you put together yourself. Running Klipper, with notes on the build, mods and the prints that came out of it.",
+      "tags": [
+        "Voron",
+        "Klipper",
+        "CoreXY"
+      ]
+    },
+    {
+      "title": "WLED Dig-Octa (+ Xmas Bulbs)",
+      "category": "Lighting",
+      "status": "building",
+      "date": "2026-12",
+      "icon": "🎄",
+      "color": "#3fbf6f",
+      "excerpt": "A QuinLED Dig-Octa running WLED to drive the house lights, plus smart Christmas bulbs. Holiday presets, effects and Home Assistant control.",
+      "tags": [
+        "WLED",
+        "QuinLED",
+        "Home Assistant"
+      ]
+    },
+    {
+      "title": "The Van",
+      "category": "Van Life",
+      "status": "building",
+      "date": "2026-11",
+      "icon": "🚐",
+      "color": "#e0a030",
+      "excerpt": "Turning the van into our family adventure rig: power, lighting, sleeping and storage, and the trips we take in it.",
+      "tags": [
+        "Build",
+        "Road trips"
+      ]
+    },
+    {
+      "title": "xTool / Siser Stuff",
+      "category": "Making",
+      "status": "building",
+      "date": "2026-11",
+      "icon": "✂️",
+      "color": "#c46bd9",
+      "excerpt": "Laser engraving and cutting with the xTool, plus Siser vinyl for shirts, signs and gifts. Projects, settings that worked and lessons learned.",
+      "tags": [
+        "xTool",
+        "Siser",
+        "Laser",
+        "Vinyl"
+      ]
     },
     {
       "title": "The Smart Chicken Coop",
@@ -22,7 +82,11 @@
       "icon": "🐔",
       "color": "#ff6f4f",
       "excerpt": "An ESP32 that reads coop temperature and humidity, runs a treat feeder anyone can press from the website, and flips the lights on.",
-      "tags": ["ESP32", "Arduino", "3D printing"],
+      "tags": [
+        "ESP32",
+        "Arduino",
+        "3D printing"
+      ],
       "url": "/chickens/"
     },
     {

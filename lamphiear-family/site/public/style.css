@@ -1,9 +1,9 @@
 :root {
-  /* Deep-water palette shared by every page */
+  /* Evening-sky palette shared by every page */
   --bg: #04213f;
   --card: rgba(255, 255, 255, .06);
   --text: #eaf6ff;
-  --muted: #8fb4d1;
+  --muted: #b4d3ec;
   --line: rgba(255, 255, 255, .13);
   --accent: #4fd1e8;
   --accent-soft: rgba(79, 209, 232, .14);
@@ -17,8 +17,8 @@
 body {
   margin: 0;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: linear-gradient(180deg, #0b4a80 0, #06305a 420px, #031c3a 1200px, #010d1f 100%) fixed;
-  background-color: #010d1f;
+  background: linear-gradient(180deg, #2f7fc4 0, #1d5c9e 380px, #143f75 1100px, #0c2a52 100%) fixed;
+  background-color: #0c2a52;
   color: var(--text);
   min-height: 100vh;
 }
@@ -26,7 +26,7 @@ a { color: var(--accent); }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 header.top a.home { text-decoration: none; color: var(--muted); font-size: 14px; }
-header.top a.home::before { content: "🌊 "; }
+header.top a.home::before { content: "✈️ "; }
 h1 { font-size: 32px; line-height: 1.15; margin: 8px 0 4px; letter-spacing: -0.01em; }
 h2 { font-size: 18px; margin: 32px 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .sub { color: var(--muted); margin: 0 0 8px; }
@@ -65,7 +65,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10p
 .row > * { flex: 1 1 140px; }
 .error { color: var(--warn); font-weight: 600; }
 footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align: center; }
-dialog { border: 1px solid var(--line); border-radius: var(--radius); background: #062b4f; color: var(--text); max-width: 380px; width: 92vw; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: #123a6a; color: var(--text); max-width: 380px; width: 92vw; }
 dialog::backdrop { background: rgba(0,0,0,.4); }
 [hidden] { display: none !important; }
 .acctBtn { padding: 4px 12px; font-size: 14px; }

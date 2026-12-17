@@ -223,7 +223,8 @@
         if (live.cameras[0]) showCamera(live.cameras[0]); else $('player').innerHTML = '<span class="soon"><b>📹</b>Live coop camera coming soon</span>';
       }
       const comingSoon = !live.feeding.enabled && !live.lights.enabled && !live.device.lastSeen;
-      $('devPill').textContent = comingSoon ? 'Coming soon' : live.device.online ? 'Coop online' : 'Coop offline';
+      $('devPill').hidden = comingSoon;
+      $('devPill').textContent = live.device.online ? 'Coop online' : 'Coop offline';
       $('devPill').className = 'pill' + (live.device.online || comingSoon ? '' : ' warn');
       $('actionsSoon').hidden = live.feeding.enabled || live.lights.enabled;
       $('actionsLive').hidden = !$('actionsSoon').hidden;

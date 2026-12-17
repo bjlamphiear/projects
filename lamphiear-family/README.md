@@ -77,7 +77,7 @@ docker compose --profile proxy up -d --build   # site + bundled Caddy
 
 Forward ports **80 and 443** on your router to this server. Caddy gets the certificates by itself on first start; watch with `docker compose logs -f caddy`.
 
-**Homepage:** one long ocean "dive". It starts at a sunny surface, a depth meter counts down as you scroll, and each place you can go appears deeper in the water. The places come from `tiles` in `site/config/links.json` (name, description, url, icon, color), shown in the order listed. A tile with an empty `"url"` shows as **Coming soon**; Cookbook and Groceries start that way. Edit the file and refresh the page; no restart is needed. For a new app that needs its own subdomain, also add a block to `Caddyfile`, then run `docker compose restart caddy`.
+**Homepage:** one long flight coming in to land. It starts at cruising altitude with the family photo in a plane window (`site/public/img/family.webp`; replace that file and `family-640.webp` to change it). As you scroll, an altimeter counts down through the clouds, balloons and birds, and each place you can go is a stop on the way down to touchdown at home. The places come from `tiles` in `site/config/links.json` (name, description, url, icon, color), shown in the order listed. A tile with an empty `"url"` shows as **Coming soon**; Cookbook and Groceries start that way. Edit the file and refresh the page; no restart is needed. For a new app that needs its own subdomain, also add a block to `Caddyfile`, then run `docker compose restart caddy`.
 
 **Back up:** the `site_data` Docker volume holds the squares boards, coop history, feed ledger and egg log.
 
@@ -158,9 +158,9 @@ curl -X POST http://<server-ip>:3000/api/coop/reading \
 
 Polls and camera steering are possible additions. Chat and sign-in are below.
 
-## Homepage promo ("message in a bottle")
+## Homepage promo ("banner plane")
 
-A card for the family business that you swim past on the homepage dive. It shows your ad images or videos, a title, a line of text and a button. Videos play muted, each to its end, then the next one starts; images stay 6 seconds. Videos only play while the card is on screen, and only the first one loads up front. The frame takes each ad's own shape (portrait Reels, square or landscape).
+A card for the family business that you fly past on the way down the homepage. It shows your ad images or videos, a title, a line of text and a button. Videos play muted, each to its end, then the next one starts; images stay 6 seconds. Videos only play while the card is on screen, and only the first one loads up front. The frame takes each ad's own shape (portrait Reels, square or landscape).
 
 1. Put the ad files in `site/config/promo/`. Use JPG, PNG or WebP images, or MP4 (H.264) videos. Keep videos small; Meta exports are huge. To shrink one and make its poster image:
    ```
@@ -174,7 +174,7 @@ Tip: add tracking to the button link, e.g. `https://yoursite.com/?utm_source=lam
 
 ## Family Album (`/album/`)
 
-Shows one Immich **shared album** inside the site, in the ocean style: grouped by month, with a full-screen viewer (swipe, arrow keys, videos play). The site fetches from Immich on the home network and passes the images through, so guests never touch Immich. Only that album's photos can be fetched, and only Immich's thumbnails/previews are served; those carry no EXIF or GPS data.
+Shows one Immich **shared album** inside the site, in the site's sky style: grouped by month, with a full-screen viewer (swipe, arrow keys, videos play). The site fetches from Immich on the home network and passes the images through, so guests never touch Immich. Only that album's photos can be fetched, and only Immich's thumbnails/previews are served; those carry no EXIF or GPS data.
 
 Set in `.env`, then run `docker compose up -d site`:
 
