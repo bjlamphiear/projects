@@ -82,6 +82,11 @@ app.disable('x-powered-by');
 // visitors from faking their IP with their own X-Forwarded-For header.
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
 app.use(express.json({ limit: '100kb' }));
+
+// One address for everyone: www.<domain> redirects to <domain> (PUBLIC_URL), so the
+// sign-in cookie and Google's return address always match.
+const PUBLIC_HOST = (() => { try { return new URL(process.env.PUBLIC_URL).host; } catch { return ''; } })();
+app.use((req, res, next) => (PUBLIC_HOST && req.headers.host === 'www.' + PUBLIC_HOST ? res.redirect(301, process.env.PUBLIC_URL.replace(/\/+$/, '') + req.originalUrl) : next()));
 app.use('/api', (req, res, next) => (req.method === 'GET' ? next() : rateLimit('post', 60, 60 * 1000)(req, res, next)));
 
 // ---------- Google sign-in + accounts (see auth.js) ----------
