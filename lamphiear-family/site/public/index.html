@@ -15,7 +15,11 @@
         #f6c48f 0, #f3d1a8 420px, #c9dcea 760px, #8ec5ea 1000px, #5aa7dc 22%, #3f8fd0 45%, #4a9fda 70%, #7cc0ea 88%, #a9d9f3 97%, #7cc06a 100%);
       color: #fff; overflow-x: hidden;
     }
-    .flight { position: relative; min-height: 100vh; }
+    html, body { overflow-x: hidden; }
+    .flight { position: relative; min-height: 100vh; overflow-x: clip; }
+    /* Everything that drifts lives in clipped layers, so nothing makes the page wider than the phone. */
+    #flyers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+    #sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 
     /* ---- cruising altitude: the family through a plane window ---- */
     .top { position: relative; padding: 46px 16px 230px; text-align: center; color: #4a2d17; }
@@ -103,7 +107,7 @@
     @keyframes hover { 50% { transform: translate(14px, -12px) rotate(2deg); } }
     .flyer.cross { animation: crossing var(--t, 40s) linear infinite; left: -80px !important; }
     @keyframes crossing { to { transform: translateX(calc(100vw + 160px)); } }
-    .puff { position: fixed; z-index: 0; pointer-events: none; height: var(--h); width: calc(var(--h) * 3); border-radius: 999px; background: #fff; opacity: .55; filter: blur(2px); animation: drift linear forwards; }
+    .puff { position: absolute; z-index: 0; pointer-events: none; height: var(--h); width: calc(var(--h) * 3); border-radius: 999px; background: #fff; opacity: .55; filter: blur(2px); animation: drift linear forwards; }
     .puff::before { content: ""; position: absolute; width: 50%; height: 150%; left: 18%; top: -60%; border-radius: 50%; background: inherit; }
     @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
 
@@ -138,6 +142,7 @@
 
     <section class="stops" id="stops"></section>
     <div id="flyers" aria-hidden="true"></div>
+    <div id="sky" aria-hidden="true"></div>
 
     <section class="home">
       <div class="house">🏡</div>
@@ -315,7 +320,7 @@
         const p = document.createElement('span');
         p.className = 'puff';
         p.style.cssText = `top:${8 + Math.random() * 80}vh;--h:${14 + Math.random() * 26}px;animation-duration:${14 + Math.random() * 12}s;opacity:${0.25 + Math.random() * 0.35}`;
-        document.body.appendChild(p);
+        document.getElementById('sky').appendChild(p);
         p.addEventListener('animationend', () => p.remove());
       }, 1800);
     }
