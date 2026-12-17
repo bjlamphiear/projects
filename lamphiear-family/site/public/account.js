@@ -40,6 +40,7 @@ window.Account = {
         <div class="henPick">${this.hens.map((h) => `<button type="button" class="secondary${h === me.hen ? ' on' : ''}" data-hen="${h}">${h}</button>`).join('')}</div>
         <p class="error" id="profileErr"></p>
         <div class="row"><button type="button" class="danger" id="signOut">Sign out</button><button value="cancel" class="secondary" formnovalidate>Cancel</button><button value="ok">Save</button></div>
+        <p style="font-size: 12px; margin: 12px 0 0; text-align: center;"><a href="/privacy">Privacy</a> · <a href="#" id="deleteMe" style="color: var(--warn);">Delete my account</a></p>
       </form>`;
     let hen = me.hen;
     dlg.querySelector('.henPick').onclick = (e) => {
@@ -50,6 +51,13 @@ window.Account = {
     };
     dlg.querySelector('#signOut').onclick = async () => {
       await fetch('/auth/logout', { method: 'POST' });
+      dlg.close();
+      this.refresh();
+    };
+    dlg.querySelector('#deleteMe').onclick = async (e) => {
+      e.preventDefault();
+      if (!confirm('Delete your account and your chat messages? Your feeds stay on the ledger as "Former member".')) return;
+      await fetch('/api/me/delete', { method: 'POST' });
       dlg.close();
       this.refresh();
     };

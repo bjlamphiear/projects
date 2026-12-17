@@ -160,7 +160,7 @@
       <button class="danger" id="undoEgg">Undo last egg</button> <span id="eggMsg" class="muted"></span>
     </div>
 
-    <footer>Live from our backyard. The feeder and lights are run by an ESP32 in the coop.</footer>
+    <footer>Live from our backyard. The feeder and lights are run by an ESP32 in the coop. · <a href="/privacy">Privacy</a></footer>
   </div>
 
   <script src="/admin.js"></script>
@@ -444,7 +444,7 @@
       } else if (Account.enabled) {
         c.innerHTML = `<div style="text-align: center;"><strong>Sign in to chat</strong>
           <a class="gbtn" href="${Account.signInUrl()}">${GOOGLE_G} Continue with Google</a>
-          <div class="muted" style="font-size: 13px;">Just watching? No account needed.</div></div>`;
+          <div class="muted" style="font-size: 13px;">Just watching? No account needed. · <a href="/privacy">Privacy</a></div></div>`;
       } else {
         c.innerHTML = '<div class="muted" style="text-align: center; font-size: 14px;">💬 Chat sign-in coming soon. Read along for now!</div>';
       }

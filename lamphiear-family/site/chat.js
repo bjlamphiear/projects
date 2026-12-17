@@ -18,6 +18,11 @@ module.exports = function chat(app, { load, save, tooMany, requireAdmin, auth, c
       .slice(0, 300);
 
   const isMod = (req) => !!req.user?.admin;
+  auth.onDelete((uid) => {
+    data.messages = data.messages.filter((m) => m.uid !== uid);
+    for (const m of data.messages) m.hearts = m.hearts.filter((h) => h !== uid);
+    persist();
+  });
 
   function view(req) {
     const me = req.user?.id;

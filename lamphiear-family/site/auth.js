@@ -213,6 +213,23 @@ module.exports = function auth(app, { load, save, tooMany }) {
     res.json({ user: publicUser(u.id) });
   });
 
+  // Delete my account: removes the account, its sessions and (via onDelete hooks) its chat messages.
+  const deleteHooks = [];
+  app.post('/api/me/delete', (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'Sign in first.' });
+    const u = req.user;
+    const sub = Object.keys(users).find((k) => users[k] === u);
+    if (u.banned) return res.status(403).json({ error: 'Not allowed.' });
+    delete users[sub];
+    byId.delete(u.id);
+    for (const [k, s] of Object.entries(sessions)) if (s.uid === u.id) delete sessions[k];
+    saveUsers();
+    saveSessions();
+    deleteHooks.forEach((fn) => fn(u.id));
+    setCookie(res, COOKIE, '', 0);
+    res.json({ ok: true });
+  });
+
   function setBanned(id, banned) {
     const u = byId.get(id);
     if (!u || u.admin) return false;
@@ -225,5 +242,5 @@ module.exports = function auth(app, { load, save, tooMany }) {
     return true;
   }
 
-  return { enabled, publicUser, setBanned };
+  return { enabled, publicUser, setBanned, onDelete: (fn) => deleteHooks.push(fn) };
 };
