@@ -1,0 +1,33 @@
+{
+  "enabled": true,
+  "afterTile": 4,
+  "timezone": "America/Los_Angeles",
+  "label": "Co-Pilot of the Month",
+  "treats": [
+    {
+      "icon": "☕",
+      "name": "Coffee",
+      "amount": 3
+    },
+    {
+      "icon": "🍺",
+      "name": "Beer",
+      "amount": 5
+    },
+    {
+      "icon": "🍷",
+      "name": "Wine",
+      "amount": 10
+    }
+  ],
+  "people": [
+    {
+      "month": "2026-12",
+      "name": "BL",
+      "role": "Captain of this website",
+      "photo": "bl.webp",
+      "bio": "Dad, chicken keeper and serial tinkerer. If it plugs in, prints, lights up or clucks, BL has probably tried to automate it.",
+      "venmo": "Brian-Lamphiear"
+    }
+  ]
+}

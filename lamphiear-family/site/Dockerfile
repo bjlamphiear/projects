@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/data CONFIG_DIR=/app/config
 COPY package.json ./
 RUN npm install --omit=dev && npm cache clean --force
-COPY server.js coop.js album.js auth.js chat.js ./
+COPY server.js coop.js album.js auth.js chat.js shop.js ./
 COPY public ./public
 COPY config ./config
 # /data is where boards, coop history and eggs are saved; the app runs as 'node'.

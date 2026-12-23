@@ -1,0 +1,94 @@
+{
+  "title": "The Shop",
+  "intro": "Made at home, one at a time: laser work on the xTool, 3D prints off the Voron and vinyl from the Siser. The first items are on the workbench now.",
+  "fulfillment": "Pickup, delivery or shipping gets worked out with you after you order.",
+  "products": [
+    {
+      "id": "laser-sign",
+      "name": "Engraved Wood Sign",
+      "category": "xTool laser",
+      "status": "soon",
+      "price": 0,
+      "icon": "🪵",
+      "color": "#c98a4b",
+      "description": "Laser-engraved with a family name, a favorite saying or your own design.",
+      "personalize": "What should it say?"
+    },
+    {
+      "id": "laser-tumbler",
+      "name": "Engraved Tumbler",
+      "category": "xTool laser",
+      "status": "soon",
+      "price": 0,
+      "icon": "🥤",
+      "color": "#4fa3c7",
+      "description": "A name, logo or drawing engraved to last.",
+      "options": [
+        "Black",
+        "White",
+        "Navy"
+      ],
+      "personalize": "Name or text to engrave"
+    },
+    {
+      "id": "voron-print",
+      "name": "Custom 3D Print",
+      "category": "Voron 3D prints",
+      "status": "soon",
+      "price": 0,
+      "icon": "🧩",
+      "color": "#e0443c",
+      "description": "Useful parts, gifts and gadgets, printed on the Voron in your color.",
+      "options": [
+        "Black",
+        "White",
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "voron-planter",
+      "name": "Printed Planter",
+      "category": "Voron 3D prints",
+      "status": "soon",
+      "price": 0,
+      "icon": "🪴",
+      "color": "#3fae6a",
+      "description": "A small desk planter, printed to order.",
+      "options": [
+        "White",
+        "Black",
+        "Green"
+      ]
+    },
+    {
+      "id": "siser-shirt",
+      "name": "Custom Vinyl Shirt",
+      "category": "Siser vinyl",
+      "status": "soon",
+      "price": 0,
+      "icon": "👕",
+      "color": "#c46bd9",
+      "description": "Pressed with Siser heat-transfer vinyl. Great for teams, birthdays and family trips.",
+      "options": [
+        "Youth M",
+        "Adult S",
+        "Adult M",
+        "Adult L",
+        "Adult XL"
+      ],
+      "personalize": "Text or design idea"
+    },
+    {
+      "id": "siser-decal",
+      "name": "Vinyl Decals",
+      "category": "Siser vinyl",
+      "status": "soon",
+      "price": 0,
+      "icon": "✨",
+      "color": "#e0a030",
+      "description": "Names, logos and labels cut to size for cars, cups and windows.",
+      "personalize": "Text or design idea"
+    }
+  ]
+}

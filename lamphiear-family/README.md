@@ -158,9 +158,9 @@ curl -X POST http://<server-ip>:3000/api/coop/reading \
 
 Polls and camera steering are possible additions. Chat and sign-in are below.
 
-## Homepage promo ("banner plane")
+## Homepage promo (hot-air balloon)
 
-A card for the family business that you fly past on the way down the homepage. It shows your ad images or videos, a title, a line of text and a button. Videos play muted, each to its end, then the next one starts; images stay 6 seconds. Videos only play while the card is on screen, and only the first one loads up front. The frame takes each ad's own shape (portrait Reels, square or landscape).
+A hot-air balloon for the family business that you fly past on the way down the homepage. Its basket carries the ad. It shows your ad images or videos, a title, a line of text and a button. Videos play muted, each to its end, then the next one starts; images stay 6 seconds. Videos only play while the card is on screen, and only the first one loads up front. The frame takes each ad's own shape (portrait Reels, square or landscape).
 
 1. Put the ad files in `site/config/promo/`. Use JPG, PNG or WebP images, or MP4 (H.264) videos. Keep videos small; Meta exports are huge. To shrink one and make its poster image:
    ```
@@ -171,6 +171,34 @@ A card for the family business that you fly past on the way down the homepage. I
 3. On the server, `git pull`. No restart is needed; the page reads the config each time.
 
 Tip: add tracking to the button link, e.g. `https://yoursite.com/?utm_source=lamphiearfamily&utm_medium=homepage`, to see these visits in your analytics.
+
+## Movies button and request ticket
+
+The Movies & Music tile opens Moonfin at `https://movies.lamphiearfamily.com/Moonfin/Web/`. Jellyfin's Moonbase plugin serves that page: Dashboard > Plugins > Repositories, add `https://raw.githubusercontent.com/Moonfin-Client/Plugin/refs/heads/master/manifest.json`, install **Moonbase** from the Catalog, restart Jellyfin. If the page doesn't load, run the **Moonfin Startup** scheduled task once.
+
+In `site/config/links.json`, any tile can have:
+- `fallbackUrl`: used while `url` doesn't answer. The site rechecks every 5 minutes, so the button goes to Jellyfin until Moonfin is up, then switches by itself.
+- `companion`: a boarding-pass ticket beside the tile (`label`, `name`, `description`, `url`, `icon`, `button`). The movies tile uses it for Seerr requests.
+
+## Co-Pilot of the Month
+
+Edit `site/config/spotlight.json`; `git pull` on the server is enough. Add one entry per month to `people`, as far ahead as you like:
+```json
+{ "month": "2027-01", "name": "Grandma Sue", "role": "Chief Pie Officer", "photo": "sue.jpg",
+  "bio": "Two or three sentences.", "venmo": "Their-Venmo-Name" }
+```
+Photos go in `site/config/spotlight/` (square looks best). Without a photo, `emoji` is shown. Without `venmo`, the drink buttons are hidden. The person changes on the 1st; if a month has no entry, the latest one stays. The site is public, so ask before adding someone's photo and Venmo name. Drinks and prices are under `treats`.
+
+## Shop (`/shop/`)
+
+Products are in `site/config/shop.json`; photos go in `site/config/shop/`. `git pull` is enough for both. Per product: `price` in dollars, `image` (file name), `options` (a choice list), `personalize` (asks for custom text), `maxQty`, and `status`:
+- `available` or `made_to_order`: shows the price and an Order button
+- `soon`: Coming soon. Anything without a price is also shown this way.
+- `sold_out`
+
+An order saves the buyer's name, contact and details, then offers a Venmo button for the total. Click **Admin** on the shop page to see orders and mark them Paid or Done. Venmo doesn't report back to the site, so check the payment in Venmo by its order number.
+
+To get told about new orders, set `ORDER_WEBHOOK_URL` in `.env` to something that accepts a JSON POST, such as a Home Assistant webhook automation. It sends the order number, item, quantity, total and buyer's name.
 
 ## Family Album (`/album/`)
 

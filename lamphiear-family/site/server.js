@@ -101,9 +101,43 @@ function readConfig(file, fallback) {
 }
 
 // ---------- homepage links ----------
-app.get('/api/links', (req, res) => {
+// A tile with a "fallbackUrl" uses it until its main url answers. This keeps the
+// Movies button working on Jellyfin until Moonfin's web app is installed.
+const linkUp = new Map(); // url -> { ok, at }
+async function checkLink(url) {
+  const seen = linkUp.get(url);
+  if (seen && Date.now() - seen.at < 5 * 60 * 1000) return seen.ok;
+  if (seen) {
+    // Answer with the last result right away and refresh it in the background.
+    seen.at = Date.now();
+    probeLink(url, seen);
+    return seen.ok;
+  }
+  return probeLink(url, null);
+}
+async function probeLink(url, seen) {
+  let ok = false;
+  let why = '';
   try {
-    res.json(JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'links.json'), 'utf8')));
+    const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    r.body?.cancel().catch(() => {});
+    ok = r.ok;
+    why = 'HTTP ' + r.status;
+  } catch (e) {
+    why = e.cause?.code || e.message;
+  }
+  if (!seen || seen.ok !== ok) console.log(`Link check: ${url} is ${ok ? 'up' : `down (${why}), using its fallback`}`);
+  linkUp.set(url, { ok, at: Date.now() });
+  return ok;
+}
+app.get('/api/links', async (req, res) => {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'links.json'), 'utf8'));
+    await Promise.all((cfg.tiles || []).map(async (t) => {
+      if (t.fallbackUrl && /^https?:/.test(t.url || '') && !(await checkLink(t.url))) t.url = t.fallbackUrl;
+      delete t.fallbackUrl;
+    }));
+    res.json(cfg);
   } catch (e) {
     res.status(500).json({ error: 'Could not read config/links.json: ' + e.message });
   }
@@ -119,9 +153,11 @@ require('./chat')(app, { load, save, tooMany, requireAdmin, auth, coopStats });
 
 // ---------- Venmo buttons (config/support.json) ----------
 // The site never touches money: buttons open Venmo with the amount and a note filled in.
+const cleanVenmo = (v) => (/^[A-Za-z0-9_-]{5,30}$/.test(v || '') ? v : null);
+const venmoUser = () => cleanVenmo(readConfig('support.json', {}).venmo);
 app.get('/api/support', (req, res) => {
   const c = readConfig('support.json', {});
-  const venmo = /^[A-Za-z0-9_-]{5,30}$/.test(c.venmo || '') ? c.venmo : null;
+  const venmo = cleanVenmo(c.venmo);
   const button = (b) =>
     b && b.enabled !== false && venmo
       ? {
@@ -133,6 +169,38 @@ app.get('/api/support', (req, res) => {
       : null;
   res.json({ venmo, feed: button(c.feed), beer: button(c.beer) });
 });
+
+// ---------- Co-Pilot of the Month (config/spotlight.json + photos in config/spotlight/) ----------
+app.use('/spotlight-images', express.static(path.join(CONFIG_DIR, 'spotlight'), { maxAge: '1h' }));
+app.get('/api/spotlight', (req, res) => {
+  const c = readConfig('spotlight.json', {});
+  if (!c.enabled) return res.json({ enabled: false });
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: c.timezone || 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(new Date());
+  // This month's person, or the most recent one if nobody is set yet. Future months stay hidden.
+  const p = (c.people || [])
+    .filter((x) => x && x.name && /^\d{4}-\d{2}$/.test(x.month || '') && x.month <= month)
+    .sort((a, b) => b.month.localeCompare(a.month))[0];
+  if (!p) return res.json({ enabled: false });
+  res.json({
+    enabled: true,
+    afterTile: Number.isInteger(c.afterTile) ? c.afterTile : 4,
+    label: String(c.label || 'Co-Pilot of the Month'),
+    month: p.month === month ? p.month : null,
+    name: String(p.name),
+    role: String(p.role || ''),
+    bio: String(p.bio || '').slice(0, 600),
+    emoji: String(p.emoji || '🧑‍✈️').slice(0, 12),
+    photo: /^[\w.-]+$/.test(p.photo || '') ? '/spotlight-images/' + p.photo : null,
+    venmo: cleanVenmo(p.venmo),
+    treats: (Array.isArray(c.treats) ? c.treats : [])
+      .map((t) => ({ icon: String(t.icon || '').slice(0, 8), name: String(t.name || ''), amount: Number(t.amount) }))
+      .filter((t) => t.name && t.amount > 0 && t.amount <= 500)
+      .slice(0, 4),
+  });
+});
+
+// ---------- Shop (see shop.js) ----------
+require('./shop')(app, { express, load, save, rateLimit, requireAdmin, readConfig, venmoUser, CONFIG_DIR });
 
 // ---------- BL's projects (config/projects.json + images in config/projects/) ----------
 app.use('/project-images', express.static(path.join(CONFIG_DIR, 'projects'), { maxAge: '1h' }));
