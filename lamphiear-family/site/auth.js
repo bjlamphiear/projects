@@ -1,7 +1,8 @@
 // "Continue with Google" sign-in, user accounts and sessions.
 //
 // Anyone with a Google account can sign in (no approval needed). We keep only a
-// display name, a hen emoji and Google's account id: no email, no photo.
+// display name, a hen emoji and Google's account id: no photo, and no email unless it
+// is on the family list (see team.js).
 // Sessions are a random token in an HttpOnly cookie; only its hash is stored.
 //
 // .env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_URL (https://lamphiearfamily.com)
@@ -73,6 +74,13 @@ module.exports = function auth(app, { load, save, tooMany }) {
       const n = name.slice(0, 17) + ' ' + i;
       if (!nameTaken(n, exceptId)) return n;
     }
+  }
+
+  // ---------- family list (set by team.js) ----------
+  let onFamilyList = () => false;
+  function forgetFamily(email) {
+    for (const u of Object.values(users)) if (u.familyEmail === email) delete u.familyEmail;
+    saveUsers();
   }
 
   // ---------- who is this request? ----------
@@ -166,6 +174,8 @@ module.exports = function auth(app, { load, save, tooMany }) {
       }
       u.admin = isAdmin;
       if (isAdmin && u.name === 'Chicken Friend') u.name = uniqueName('BL', u.id);
+      if (email && claims.email_verified === true && onFamilyList(email)) u.familyEmail = email;
+      else delete u.familyEmail;
       u.lastSeen = Date.now();
       saveUsers();
       if (u.banned) return fail('banned');
@@ -242,5 +252,5 @@ module.exports = function auth(app, { load, save, tooMany }) {
     return true;
   }
 
-  return { enabled, publicUser, setBanned, onDelete: (fn) => deleteHooks.push(fn) };
+  return { enabled, publicUser, setBanned, forgetFamily, setFamilyCheck: (fn) => (onFamilyList = fn), onDelete: (fn) => deleteHooks.push(fn) };
 };

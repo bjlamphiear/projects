@@ -259,6 +259,9 @@ app.get('/api/promo', (req, res) => {
 // ---------- family album (see album.js) ----------
 require('./album')(app);
 
+// ---------- family-only kids' pages (see team.js) ----------
+require('./team')(app, { load, save, auth });
+
 // ---------- Super Bowl squares ----------
 const SQUARES_FILE = 'squares.json';
 let squares = load(SQUARES_FILE, { games: {} });

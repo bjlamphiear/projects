@@ -18,6 +18,7 @@
       }
     },
     { "name": "Cookbook", "description": "Family recipes", "url": "https://recipes.lamphiearfamily.com", "icon": "📖", "color": "#c0582f" },
+    { "name": "Team Lamphiear", "description": "Family only: games, milestones and photos", "url": "/team/", "icon": "🏅", "color": "#2f9e6e" },
     { "name": "BL's Projects", "description": "What I'm building and tinkering with", "url": "/projects/", "icon": "🛠️", "color": "#3a8fb7" },
     { "name": "Shop", "description": "Handmade with the xTool, Voron and Siser", "url": "/shop/", "icon": "🛍️", "color": "#d9577a" }
   ],

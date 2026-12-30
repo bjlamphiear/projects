@@ -180,6 +180,17 @@ In `site/config/links.json`, any tile can have:
 - `fallbackUrl`: used while `url` doesn't answer. The site rechecks every 5 minutes, so the button goes to Jellyfin until Moonfin is up, then switches by itself.
 - `companion`: a boarding-pass ticket beside the tile (`label`, `name`, `description`, `url`, `icon`, `button`). The movies tile uses it for Seerr requests.
 
+## Family-only kids' pages (`/team/`)
+
+One private page per kid: age, sports, games and results, season stats, height and weight, hobbies, favorites, fun facts, a live game link and their own Immich album.
+
+**This repo is public, so never put the kids' details in it** (code, config, photos or commit messages). Everything is typed in on the page and stored on the server in the `/data` volume (`family.json`).
+
+- Only the 👑 account (`ADMIN_EMAILS`) can edit. The shared admin password doesn't work here.
+- Visitors must sign in with a Google account whose email is under "Who can see these pages". Someone added while already signed in has to sign in again. Removing someone works at once.
+- **Album:** in Immich, make an album, then Share > Create link. Leave the custom URL blank so the link can't be guessed, set a password, and turn uploads off. Paste the link and password into Edit page. Photos go through the site, so family never sees the link.
+- **Go live** shows a LIVE banner with the link for 4 hours, then switches itself off.
+
 ## Co-Pilot of the Month
 
 Edit `site/config/spotlight.json`; `git pull` on the server is enough. Add one entry per month to `people`, as far ahead as you like:

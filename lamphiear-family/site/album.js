@@ -10,10 +10,11 @@
 //   IMMICH_SHARE_PASSWORD=                                               (only if the link has one)
 const { Readable } = require('stream');
 
-module.exports = function album(app) {
+// One shared album in Immich. `share` is a share link, slug or key.
+function createSource({ share, password }) {
   const BASE = (process.env.IMMICH_URL || '').replace(/\/+$/, '');
-  const SHARE = (process.env.IMMICH_SHARE || '').trim();
-  const PASSWORD = process.env.IMMICH_SHARE_PASSWORD || '';
+  const SHARE = (share || '').trim();
+  const PASSWORD = password || '';
   const CACHE_MS = 5 * 60 * 1000;
 
   // Accept a full share URL (/s/<slug> or /share/<key>) or a bare slug/key.
@@ -101,11 +102,17 @@ module.exports = function album(app) {
     }
   }
 
-  app.get('/api/album', async (req, res) => {
-    if (!configured) return res.status(503).json({ error: 'The family album is not set up yet.' });
+  return { configured, loadAlbum, immich };
+}
+
+// Serves an album at `prefix`. getSource(req) picks the album; guard decides who may look.
+function mountAlbum(app, prefix, { getSource, guard = (req, res, next) => next(), cache }) {
+  app.get(prefix, guard, async (req, res) => {
+    const src = getSource(req);
+    if (!src?.configured) return res.status(503).json({ error: 'This album is not set up yet.' });
     try {
-      const c = await loadAlbum();
-      res.set('Cache-Control', 'no-cache');
+      const c = await src.loadAlbum();
+      if (!res.get('Cache-Control')) res.set('Cache-Control', 'no-cache');
       res.json(c.data);
     } catch (e) {
       console.error('album:', e.message);
@@ -129,33 +136,41 @@ module.exports = function album(app) {
   // the edge proxy's CrowdSec counts them as static files. Without it, paging
   // through the album looks like a crawler and gets the visitor banned.
   const image = (size) => async (req, res) => {
-    if (!configured) return res.status(404).end();
+    const src = getSource(req);
+    if (!src?.configured) return res.status(404).end();
     try {
-      const c = await loadAlbum();
-      if (!c.ids.has(req.params.id)) return res.status(404).end();
-      const r = await immich(`/api/assets/${req.params.id}/thumbnail`, { size });
+      const c = await src.loadAlbum();
+      if (!c.ids.has(req.params.asset)) return res.status(404).end();
+      const r = await src.immich(`/api/assets/${req.params.asset}/thumbnail`, { size });
       if (!r.ok) return res.status(r.status === 404 ? 404 : 502).end();
-      await pipe(res, r, 'public, max-age=86400');
+      await pipe(res, r, cache || 'public, max-age=86400');
     } catch (e) {
       console.error('album image:', e.message);
       if (!res.headersSent) res.status(502).end();
     }
   };
-  app.get('/api/album/thumb/:id.webp', image('thumbnail'));
-  app.get('/api/album/preview/:id.jpg', image('preview'));
+  app.get(prefix + '/thumb/:asset.webp', guard, image('thumbnail'));
+  app.get(prefix + '/preview/:asset.jpg', guard, image('preview'));
 
-  app.get('/api/album/video/:id.mp4', async (req, res) => {
-    if (!configured) return res.status(404).end();
+  app.get(prefix + '/video/:asset.mp4', guard, async (req, res) => {
+    const src = getSource(req);
+    if (!src?.configured) return res.status(404).end();
     try {
-      const c = await loadAlbum();
-      if (!c.videos.has(req.params.id)) return res.status(404).end();
+      const c = await src.loadAlbum();
+      if (!c.videos.has(req.params.asset)) return res.status(404).end();
       const headers = req.get('range') ? { range: req.get('range') } : {};
-      const r = await immich(`/api/assets/${req.params.id}/video/playback`, {}, { headers });
+      const r = await src.immich(`/api/assets/${req.params.asset}/video/playback`, {}, { headers });
       if (!r.ok && r.status !== 206) return res.status(r.status === 404 ? 404 : 502).end();
-      await pipe(res, r, 'public, max-age=3600');
+      await pipe(res, r, cache || 'public, max-age=3600');
     } catch (e) {
       console.error('album video:', e.message);
       if (!res.headersSent) res.status(502).end();
     }
   });
+}
+
+module.exports = function album(app) {
+  const src = createSource({ share: process.env.IMMICH_SHARE, password: process.env.IMMICH_SHARE_PASSWORD });
+  mountAlbum(app, '/api/album', { getSource: () => src });
 };
+Object.assign(module.exports, { createSource, mountAlbum });
