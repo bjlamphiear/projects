@@ -59,7 +59,7 @@
       const list = shop.products.filter((p) => filter === 'Everything' || p.category === filter);
       $('goods').innerHTML = list.map((p) => `<article class="card item" style="--c:${p.color}">
           <div class="pic">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : esc(p.icon)}</div>
-          <div class="info"><h3>${esc(p.name)}</h3><div class="made">${esc(p.category)}${p.status === 'made_to_order' ? ' · Made to order' : ''}</div><p>${esc(p.description)}</p>
+          <div class="info"><h3>${esc(p.name)}</h3><div class="made">${esc(p.category)}${p.maker ? ' · Made by ' + esc(p.maker) : ''}${p.status === 'made_to_order' ? ' · Made to order' : ''}</div><p>${esc(p.description)}</p>
             <div class="buy">${p.price ? `<span class="price">${fmtMoney(p.price)}</span>` : ''}${orderable(p) ? `<button data-order="${p.id}">Order</button>` : `<span class="state">${p.status === 'sold_out' ? 'Sold out' : 'Coming soon'}</span>`}</div>
           </div></article>`).join('') || '<p class="muted">Nothing on the shelf yet. Check back soon.</p>';
       document.querySelectorAll('#filters button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === filter));

@@ -27,6 +27,7 @@ module.exports = function shop(app, { express, load, save, rateLimit, requireAdm
           id: p.id,
           name: String(p.name),
           category: String(p.category || ''),
+          maker: String(p.maker || ''), // which family member makes it
           description: String(p.description || ''),
           price: priced ? price : null,
           status,

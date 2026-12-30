@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/gallery.css">
+  <style>
+    .links { margin-bottom: 18px; }
+    .wide { margin-bottom: 18px; }
+    .biz { background: linear-gradient(130deg, #2f7f79, #1c5570); }
+    .biz .motto { font-size: 19px; font-weight: 700; margin: 0 0 8px; }
+    .biz .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .biz .btns .btn:not(:first-child) { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+    .biz .btns .btn:first-child { background: #fff; border-color: #fff; color: #1c5570; }
+    .cam { border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, .3); aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 0; margin-bottom: 12px; }
+    .cam img { width: 100%; height: 100%; object-fit: contain; }
+    .bar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, .3); overflow: hidden; margin: 6px 0; } .bar i { display: block; height: 100%; background: var(--accent); }
+    .projs .ic { float: left; font-size: 26px; margin-right: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a class="home" href="/">← Home</a><span id="acct"></span></header>
+    <main id="main"><p class="muted">Loading…</p></main>
+    <footer><a href="/privacy">Privacy</a></footer>
+  </div>
+  <script src="/admin.js"></script>
+  <script src="/account.js"></script>
+  <script src="/people.js"></script>
+  <script src="/gallery.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const id = location.pathname.replace(/\//g, '');
+    const ext = (u) => (/^https:/.test(u) ? ' target="_blank" rel="noopener"' : '');
+    let camTimer = null, camUrl = null;
+
+    async function load() {
+      const r = await fetch('/api/person/' + encodeURIComponent(id), { cache: 'no-store' });
+      const p = await r.json();
+      if (!r.ok) { $('main').innerHTML = `<p class="error">${esc(p.error)}</p>`; return; }
+      document.title = p.name + ' · Lamphiear Family';
+      const b = p.business;
+      const album = p.family ? (p.hasAlbum ? '<div id="album"><p class="muted">Loading photos…</p></div>' : '<p class="muted">No album here yet.</p>')
+        : `<p class="muted">${esc(p.name)}'s photos are just for family.${p.signedIn ? ' This Google account isn\'t on the family list.' : ''}</p>${Account.enabled ? `<a class="btn" href="${esc(Account.signInUrl())}">${p.signedIn ? 'Sign in again' : 'Family sign-in'}</a>` : ''}`;
+      $('main').innerHTML = `<section class="hero" style="--c:${esc(p.color)}"><div class="face">${People.face(p)}</div><div><h1>${esc(p.name)}</h1>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}</div></section>
+        ${p.admin ? '<div class="tools"><button id="edit">Edit page</button><button class="secondary" id="photo">Change photo</button></div>' : ''}
+        ${b ? `<section class="card wide biz"><h2>${esc(b.title)}</h2><p class="motto">${esc(b.motto)}</p><p>${esc(b.text)}</p>${b.facts.length ? `<ul>${b.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}<div class="btns">${b.links.map((l) => `<a class="btn" href="${esc(l.url)}"${ext(l.url)}>${esc(l.name)}</a>`).join('')}</div></section>` : ''}
+        ${p.links.length ? `<div class="grid links">${p.links.map((l) => `<a class="card tile" href="${esc(l.url)}"${ext(l.url)}><span class="icon">${esc(l.icon)}</span><span><span class="name">${esc(l.name)}</span><br><span class="desc">${esc(l.description)}</span></span></a>`).join('')}</div>` : ''}
+        <div class="cols">
+          ${p.voron ? '<section class="card"><h2>Live from the Voron</h2><div id="voron"><p class="muted">Checking the printer…</p></div></section>' : ''}
+          <section class="card"><h2>${esc(p.name)}'s Projects</h2><div id="projects">${p.projects.length ? People.projects(p.projects) : p.blog ? '' : '<p class="muted">The first projects are on the way.</p>'}</div></section>
+          ${People.treats(p.name, p.venmo, p.treats)}
+        </div>
+        <h2>${esc(p.name)}'s album</h2>${album}`;
+      if (p.family && p.hasAlbum) Gallery.show(`/api/team/adult/${p.id}/album`, $('album'));
+      if (p.blog) blog();
+      if (p.voron) voron();
+      if (!p.admin) return;
+      $('photo').onclick = () => People.pickPhoto(`/api/team/adult/${p.id}/photo`, load);
+      $('edit').onclick = () => People.form('Edit ' + p.name + "'s page", `<div class="row"><label>Emoji<input name="emoji" maxlength="12" value="${esc(p.emoji)}"></label><label>Color<input name="color" type="color" style="height:42px" value="${esc(p.color)}"></label></div>
+        <label>Tagline<input name="tagline" maxlength="120" value="${esc(p.tagline)}"></label>${People.area('projects', 'Projects, one per line', People.fromPairs(p.projects), 'Garden beds: Building two for spring')}${People.albumFields(p)}`,
+        (f) => { const v = Object.fromEntries(f); return People.post('/api/team/adult/' + p.id, { ...v, projects: People.toPairs(v.projects) }); }, null, load);
+    }
+
+    async function blog() {
+      const d = await (await fetch('/api/projects')).json().catch(() => ({ projects: [] }));
+      const top = [...d.projects].sort((a, b) => b.featured - a.featured).slice(0, 5);
+      $('projects').insertAdjacentHTML('beforeend', `<div class="projs">${top.map((x) => `<div><span class="ic">${esc(x.icon)}</span><strong>${esc(x.title)}</strong><span class="muted">${esc(x.category)}</span></div>`).join('')}</div><p style="margin:12px 0 0"><a class="btn" href="/projects/">See all projects</a></p>`);
+    }
+
+    // The printer: status every 5 s, picture every 2 s, and only while this tab is open in front.
+    async function voron() {
+      clearTimeout(camTimer);
+      const el = $('voron');
+      if (!el) return;
+      let wait = 5000;
+      if (!document.hidden) {
+        const v = await (await fetch('/api/voron')).json().catch(() => ({ configured: true }));
+        const say = !v.configured ? 'The printer camera is coming soon.' : !v.online ? 'The printer is switched off right now.' : !v.printing ? 'Nothing printing right now. The camera comes on when a print starts.' : '';
+        if (!v.camera) el.innerHTML = `<p class="muted">${say}</p>`;
+        else if (!$('camImg')) el.innerHTML = '<div class="cam"><img id="camImg" alt="Live view of the 3D printer"></div><div id="vInfo2"></div>';
+        if (v.printing) {
+          const left = v.minutesLeft;
+          const info = `<div class="bar"><i style="width:${v.percent}%"></i></div><strong>${v.percent}% done</strong>${v.state === 'paused' ? ' · paused' : left ? ` · about ${left >= 60 ? Math.floor(left / 60) + ' h ' : ''}${left % 60} min left` : ''}<div class="muted">${[v.nozzle !== null && `Nozzle ${v.nozzle}°C`, v.bed !== null && `Bed ${v.bed}°C`].filter(Boolean).join(' · ')}</div>`;
+          if ($('vInfo2')) $('vInfo2').innerHTML = info; else el.innerHTML = info;
+        }
+        if (v.camera) {
+          wait = 2000;
+          const r = await fetch('/api/voron/cam.jpg', { cache: 'no-store' }).catch(() => null);
+          if (r?.ok && $('camImg')) { const u = URL.createObjectURL(await r.blob()); $('camImg').src = u; if (camUrl) URL.revokeObjectURL(camUrl); camUrl = u; }
+        } else if (!v.configured) wait = 60000;
+      }
+      camTimer = setTimeout(voron, wait);
+    }
+
+    const start = () => load().catch(() => { $('main').innerHTML = '<p class="error">This page could not load. Refresh to try again.</p>'; });
+    Account.ready.then(() => { start(); Account.onChange(start); });
+  </script>
+</body>
+</html>

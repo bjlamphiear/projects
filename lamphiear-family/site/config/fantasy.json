@@ -1,0 +1,8 @@
+{
+  "title": "Fantasy Football",
+  "season": "2026",
+  "intro": "One season, one champion, and somebody has to pay up.",
+  "leagueUrl": "https://football.fantasysports.yahoo.com/f1/847070",
+  "commissioner": { "name": "D'Lorean", "venmo": "RAD-Vending" },
+  "payment": { "text": "One payment for the season. Ask the commissioner if you're not sure what you owe.", "amounts": [50, 100, 150], "min": 50, "max": 150 }
+}

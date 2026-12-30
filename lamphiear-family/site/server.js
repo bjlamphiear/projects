@@ -256,11 +256,27 @@ app.get('/api/promo', (req, res) => {
   });
 });
 
-// ---------- family album (see album.js) ----------
-require('./album')(app);
+// ---------- the family's pages and albums (see team.js, album.js) ----------
+require('./team')(app, { load, save, auth, readConfig, DATA_DIR });
 
-// ---------- family-only kids' pages (see team.js) ----------
-require('./team')(app, { load, save, auth });
+// ---------- live Voron (see voron.js) ----------
+require('./voron')(app);
+
+// ---------- fantasy football (config/fantasy.json) ----------
+app.get('/api/fantasy', (req, res) => {
+  const c = readConfig('fantasy.json', {});
+  const p = c.payment || {};
+  const min = Math.max(1, Number(p.min) || 1);
+  const max = Math.min(1000, Number(p.max) || 500);
+  res.json({
+    title: String(c.title || 'Fantasy Football'),
+    season: String(c.season || ''),
+    intro: String(c.intro || ''),
+    leagueUrl: /^https:\/\/([a-z0-9-]+\.)*yahoo\.com\//.test(c.leagueUrl || '') ? c.leagueUrl : null,
+    commissioner: { name: String(c.commissioner?.name || 'the commissioner'), venmo: cleanVenmo(c.commissioner?.venmo) },
+    payment: { text: String(p.text || ''), min, max, amounts: (p.amounts || []).map(Number).filter((n) => n >= min && n <= max).slice(0, 5) },
+  });
+});
 
 // ---------- Super Bowl squares ----------
 const SQUARES_FILE = 'squares.json';

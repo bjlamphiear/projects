@@ -37,8 +37,23 @@
     .top .sub { color: #6b4527; font-size: 18px; margin: 0 auto; max-width: 560px; }
     .top .hint { margin-top: 28px; font-weight: 700; color: #6b4527; animation: nudge 2s ease-in-out infinite; }
     @keyframes nudge { 50% { transform: translateY(8px); } }
-    .plane { position: absolute; top: 120px; font-size: 34px; animation: fly 26s linear infinite; left: -60px; }
-    @keyframes fly { to { transform: translateX(calc(100vw + 120px)); } }
+    /* ---- the family flies by, one plane each ---- */
+    .squad { position: relative; height: 262px; margin: 26px -16px 0; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; z-index: 2; }
+    .squad.drag { cursor: grabbing; }
+    .fp { --c: #d9632f; position: absolute; left: 0; top: 0; width: 280px; color: #3d2410; text-decoration: none; will-change: transform; -webkit-user-drag: none; }
+    .fp .body { position: relative; height: 196px; animation: bob 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    @keyframes bob { 50% { transform: translateY(10px) rotate(-1.2deg); } }
+    .fp svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 12px 12px rgba(80, 45, 15, .28)); }
+    .fp .prop { transform-origin: 266px 124px; animation: prop .16s linear infinite; }
+    @keyframes prop { 50% { transform: scaleY(.25); } }
+    .fp .face { position: absolute; left: 78px; top: 4px; width: 112px; height: 112px; border-radius: 50%; border: 5px solid #fff; background: color-mix(in srgb, var(--c) 28%, #fff); display: grid; place-items: center; overflow: hidden; font-size: 66px; line-height: 1; }
+    .fp .face img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .fp .tag { display: table; margin: 6px auto 0; background: #fff; border-radius: 999px; padding: 5px 18px; font-size: 19px; font-weight: 800; box-shadow: 0 6px 14px -6px rgba(80, 45, 15, .5); }
+    .fp:hover .tag, .fp:focus-visible .tag { background: var(--c); color: #fff; }
+    .fp:focus-visible { outline: 3px solid #3d2410; outline-offset: -3px; border-radius: 20px; }
+    .squad.still { height: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+    .squad.still .fp { position: static; }
+    .squadNote { margin: 6px 0 0; color: #5a3820; font-size: 15px; } .squadNote a { color: #7a3208; font-weight: 700; }
     /* the cloud deck we descend through */
     .deck { position: absolute; left: 0; right: 0; bottom: -60px; height: 220px; pointer-events: none; }
     .deck span { position: absolute; bottom: 0; border-radius: 50%; background: #fff; opacity: .92; filter: blur(1px); }
@@ -176,10 +191,11 @@
   <div class="flight">
     <section class="top">
       <div class="sun"></div>
-      <span class="plane" aria-hidden="true">✈️</span>
       <div class="window"><img src="/img/family-640.webp" srcset="/img/family-640.webp 640w, /img/family.webp 1024w" sizes="300px" alt="The Lamphiear family"><div class="shade"></div></div>
       <h1 id="title">The Lamphiear Family</h1>
       <p class="sub" id="subtitle"></p>
+      <nav class="squad" id="squad" aria-label="Meet the family"></nav>
+      <p class="squadNote" id="squadNote" hidden></p>
       <div class="hint">Buckle up! Scroll to start our descent ↓</div>
       <div class="deck" id="deck" aria-hidden="true"></div>
     </section>
@@ -249,6 +265,78 @@
         fetch('/api/promo').then((r) => r.json()).then((p) => p.enabled && addPromo(p, io)).catch(() => {});
       })
       .catch((e) => (document.getElementById('err').textContent = e.message));
+
+    // ---------- the family flyover ----------
+    const PLANE = `<svg viewBox="0 0 280 196" aria-hidden="true">
+        <path d="M34 106 14 44q18-4 34 6l34 52Z" fill="color-mix(in srgb, var(--c) 72%, #000)"/>
+        <path d="M22 112q14-14 62-16h122q50 2 58 28-8 32-62 34H98q-52-4-76-46Z" fill="var(--c)"/>
+        <path d="M30 124q14 0 50 1h182q-1 6-5 11H48q-12-5-18-12Z" fill="#fff" opacity=".85"/>
+        <path d="M96 140h98l-34 40q-5 6-13 6H92q-8 0-6-8Z" fill="color-mix(in srgb, var(--c) 72%, #000)"/>
+        <circle cx="220" cy="172" r="11" fill="#3b2a20"/><path d="M212 156l8 14" stroke="#3b2a20" stroke-width="5"/>
+        <ellipse class="prop" cx="266" cy="124" rx="5" ry="40" fill="#6b4527" opacity=".75"/>
+      </svg>`;
+    fetch('/api/people', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+      const el = document.getElementById('squad');
+      el.innerHTML = d.people.map((p, i) => `<a class="fp" draggable="false" href="${esc(p.url)}" style="--c:${esc(p.color)};--d:-${i * 1.3}s"><div class="body"><div class="face">${p.photo ? `<img src="${esc(p.photo)}" alt="" draggable="false">` : esc(p.emoji)}</div>${PLANE}</div><span class="tag">${esc(p.name)}</span></a>`).join('');
+      const note = document.getElementById('squadNote');
+      note.innerHTML = d.family ? 'Tap a plane to visit. <a href="/team/">Family pages and album</a>' : 'Tap a plane to visit. Family? <a href="/team/">Sign in for the kids\' pages and album</a>';
+      note.hidden = false;
+      if (d.people.length) flyover(el);
+      requestAnimationFrame(() => { labelAltitudes(); updateMeter(); placeFlyers(); });
+    }).catch(() => {});
+
+    // Planes cross left to right, one after another. Drag or flick to speed up, slow
+    // down or go back; they ease back to cruising speed afterwards.
+    function flyover(el) {
+      if (calm) { el.classList.add('still'); return; }
+      const planes = [...el.children], W = 280, CRUISING = 75; // px per second
+      let gap, loop, pos, speed = CRUISING, last = 0, visible = true, held = false, hover = false, moved = 0, trail = [];
+      const mod = (a, b) => ((a % b) + b) % b;
+      function size() {
+        const w = el.clientWidth;
+        gap = Math.max(w * 0.46, W + 40);
+        loop = Math.max(gap * planes.length, w + W);
+        gap = loop / planes.length;
+      }
+      const draw = () => planes.forEach((p, i) => { p.style.transform = `translateX(${mod(pos - i * gap, loop) - W}px)`; });
+      size(); pos = el.clientWidth / 2 + W / 2; draw(); // the first plane starts in the middle
+      addEventListener('resize', () => { size(); draw(); });
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { last = 0; requestAnimationFrame(tick); } }).observe(el);
+      function tick(t) {
+        if (!visible || last === t) return;
+        const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+        last = t;
+        if (!held) {
+          const target = hover ? CRUISING * 0.25 : CRUISING;
+          speed += (target - speed) * Math.min(1, dt * (Math.abs(speed) > CRUISING ? 1.1 : 3));
+          pos += speed * dt;
+          draw();
+        }
+        requestAnimationFrame(tick);
+      }
+      el.addEventListener('pointerenter', (e) => (hover = e.pointerType === 'mouse'));
+      el.addEventListener('pointerleave', () => (hover = false));
+      el.addEventListener('pointerdown', (e) => { if (e.button) return; held = true; moved = 0; trail = [[e.clientX, performance.now()]]; });
+      addEventListener('pointermove', (e) => {
+        if (!held) return;
+        const [x] = trail[trail.length - 1], dx = e.clientX - x;
+        moved += Math.abs(dx); pos += dx; draw();
+        if (moved > 6) el.classList.add('drag');
+        trail.push([e.clientX, performance.now()]);
+        trail = trail.filter(([, at]) => performance.now() - at < 120 || at === trail[trail.length - 1][1]);
+      });
+      const release = () => {
+        if (!held) return;
+        held = false; el.classList.remove('drag');
+        const [x0, t0] = trail[0], [x1, t1] = trail[trail.length - 1];
+        speed = moved > 6 && t1 > t0 && performance.now() - t1 < 100 ? Math.max(-1800, Math.min(1800, ((x1 - x0) / (t1 - t0)) * 1000)) : 0;
+      };
+      addEventListener('pointerup', release);
+      addEventListener('pointercancel', release);
+      el.addEventListener('click', (e) => { if (moved > 6) { e.preventDefault(); moved = 0; } }, true);
+      // Keyboard: bring the focused plane to the middle.
+      planes.forEach((p, i) => p.addEventListener('focus', () => { if (!p.matches(':focus-visible')) return; el.scrollLeft = 0; pos = el.clientWidth / 2 + W / 2 + i * gap; speed = 0; draw(); }));
+    }
 
     // Cards that aren't tiles slot in after the Nth tile, whichever loads first.
     function insertAfterTile(el, n) {

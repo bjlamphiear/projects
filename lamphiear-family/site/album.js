@@ -1,4 +1,4 @@
-// Family Album: shows ONE Immich shared album inside lamphiearfamily.com.
+// Shows Immich shared albums inside lamphiearfamily.com (see team.js for who may look).
 //
 // The site talks to Immich on the home network and passes photos through, so guests
 // never reach Immich itself. Only assets that are in the shared album can be fetched,
@@ -6,7 +6,7 @@
 //
 // .env:
 //   IMMICH_URL=http://192.168.1.81:2283                                  (Immich on the LAN)
-//   IMMICH_SHARE=https://photos.lamphiearfamily.com/s/lamphiearfamilyphotos  (or just the slug)
+//   IMMICH_SHARE=https://photos.example.com/share/...   (keep the real link out of the repo)
 //   IMMICH_SHARE_PASSWORD=                                               (only if the link has one)
 const { Readable } = require('stream');
 
@@ -169,8 +169,4 @@ function mountAlbum(app, prefix, { getSource, guard = (req, res, next) => next()
   });
 }
 
-module.exports = function album(app) {
-  const src = createSource({ share: process.env.IMMICH_SHARE, password: process.env.IMMICH_SHARE_PASSWORD });
-  mountAlbum(app, '/api/album', { getSource: () => src });
-};
-Object.assign(module.exports, { createSource, mountAlbum });
+module.exports = { createSource, mountAlbum };

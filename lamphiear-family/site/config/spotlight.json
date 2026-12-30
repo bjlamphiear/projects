@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "afterTile": 4,
   "timezone": "America/Los_Angeles",
   "label": "Co-Pilot of the Month",

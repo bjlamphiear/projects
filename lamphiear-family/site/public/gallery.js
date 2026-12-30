@@ -20,6 +20,11 @@ window.Gallery = (() => {
       try {
         const r = await fetch(url);
         const d = await r.json();
+        if (r.status === 401 || r.status === 403) {
+          const again = r.status === 403;
+          el.innerHTML = `<div class="empty"><b>🔒</b>${again ? "This Google account isn't on the family list. If you were just added, sign in again." : 'These photos are just for family.'}<p><a class="btn" href="/auth/google?next=${encodeURIComponent(location.pathname)}">${again ? 'Sign in again' : 'Family sign-in'}</a></p></div>`;
+          return null;
+        }
         if (!r.ok) throw new Error(d.error);
         items = d.items;
         if (!items.length) { el.innerHTML = '<div class="empty"><b>📷</b>No photos in the album yet.</div>'; return d; }

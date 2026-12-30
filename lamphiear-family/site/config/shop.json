@@ -1,6 +1,6 @@
 {
-  "title": "The Shop",
-  "intro": "Made at home, one at a time: laser work on the xTool, 3D prints off the Voron and vinyl from the Siser. The first items are on the workbench now.",
+  "title": "The Family Shop",
+  "intro": "Made at home by the whole family, one at a time. The first items are on the workbench now.",
   "fulfillment": "Pickup, delivery or shipping gets worked out with you after you order.",
   "products": [
     {
@@ -12,7 +12,8 @@
       "icon": "🪵",
       "color": "#c98a4b",
       "description": "Laser-engraved with a family name, a favorite saying or your own design.",
-      "personalize": "What should it say?"
+      "personalize": "What should it say?",
+      "maker": "BL"
     },
     {
       "id": "laser-tumbler",
@@ -28,7 +29,8 @@
         "White",
         "Navy"
       ],
-      "personalize": "Name or text to engrave"
+      "personalize": "Name or text to engrave",
+      "maker": "BL"
     },
     {
       "id": "voron-print",
@@ -44,7 +46,8 @@
         "White",
         "Red",
         "Blue"
-      ]
+      ],
+      "maker": "BL"
     },
     {
       "id": "voron-planter",
@@ -59,7 +62,8 @@
         "White",
         "Black",
         "Green"
-      ]
+      ],
+      "maker": "BL"
     },
     {
       "id": "siser-shirt",
@@ -77,7 +81,8 @@
         "Adult L",
         "Adult XL"
       ],
-      "personalize": "Text or design idea"
+      "personalize": "Text or design idea",
+      "maker": "BL"
     },
     {
       "id": "siser-decal",
@@ -88,7 +93,8 @@
       "icon": "✨",
       "color": "#e0a030",
       "description": "Names, logos and labels cut to size for cars, cups and windows.",
-      "personalize": "Text or design idea"
+      "personalize": "Text or design idea",
+      "maker": "BL"
     }
   ]
 }

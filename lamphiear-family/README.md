@@ -180,6 +180,24 @@ In `site/config/links.json`, any tile can have:
 - `fallbackUrl`: used while `url` doesn't answer. The site rechecks every 5 minutes, so the button goes to Jellyfin until Moonfin is up, then switches by itself.
 - `companion`: a boarding-pass ticket beside the tile (`label`, `name`, `description`, `url`, `icon`, `button`). The movies tile uses it for Seerr requests.
 
+## The family flyover and personal pages
+
+Each family member flies across the homepage in their own plane (drag or flick to change speed) and has a page:
+
+- **Grown-ups:** `/bl` and `/lindz`, public. Links, business info, Venmo names and drink prices are in `site/config/people.json`. The 👑 account edits the tagline, projects, photo and album on the page itself. Their albums are family only.
+- **Kids:** see the next section. On the homepage, visitors see a "Junior Co-Pilot" plane without a name or photo. Signed-in family see the real ones. "Show this name and photo on the homepage" in Edit page changes that per kid.
+- **Photos:** use Change photo on each page. They are shrunk, stripped of location data and stored in the `/data` volume, never in this repo.
+
+The Family Album (`/album/`) uses the same family list as the kids' pages. The site can't protect the Immich link itself: use a link with a random address and a password, and keep it only in `.env`.
+
+### Live Voron (on `/bl`)
+
+Set `VORON_URL` in `.env` to the address you open Mainsail or Fluidd at, e.g. `http://192.168.1.50`, then `docker compose up -d site`. The page shows progress and the camera, only while something is printing (`VORON_CAM_ALWAYS=1` shows it all the time). Visitors only talk to this site, never to the printer. If the picture is missing, set `VORON_CAM_PATH` to the camera's snapshot path. If progress is missing, add this server's IP to `trusted_clients` in `moonraker.conf`.
+
+### Fantasy football (`/fantasy/`)
+
+Edit `site/config/fantasy.json` each season: league link, commissioner's name and Venmo, and amounts.
+
 ## Family-only kids' pages (`/team/`)
 
 One private page per kid: age, sports, games and results, season stats, height and weight, hobbies, favorites, fun facts, a live game link and their own Immich album.
@@ -191,7 +209,9 @@ One private page per kid: age, sports, games and results, season stats, height a
 - **Album:** in Immich, make an album, then Share > Create link. Leave the custom URL blank so the link can't be guessed, set a password, and turn uploads off. Paste the link and password into Edit page. Photos go through the site, so family never sees the link.
 - **Go live** shows a LIVE banner with the link for 4 hours, then switches itself off.
 
-## Co-Pilot of the Month
+## Co-Pilot of the Month (off)
+
+Turned off on the homepage in favor of the flyover. Set `"enabled": true` in `site/config/spotlight.json` to bring it back.
 
 Edit `site/config/spotlight.json`; `git pull` on the server is enough. Add one entry per month to `people`, as far ahead as you like:
 ```json
@@ -219,7 +239,7 @@ Set in `.env`, then run `docker compose up -d site`:
 
 ```
 IMMICH_URL=http://192.168.1.81:2283
-IMMICH_SHARE=https://photos.lamphiearfamily.com/s/lamphiearfamilyphotos
+IMMICH_SHARE=https://photos.example.com/share/...
 IMMICH_SHARE_PASSWORD=          # only if the share link has a password
 ```
 

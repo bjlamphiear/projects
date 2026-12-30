@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Fantasy Football · Lamphiear Family</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .cup { font-size: 84px; line-height: 1; }
+    .amts { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; } .amts .btn { flex: 1 1 90px; text-align: center; font-size: 20px; }
+    .other { display: flex; gap: 8px; } .other input { flex: 1; } .other button { flex: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a class="home" href="/bl">← BL's page</a></header>
+    <main id="main"><p class="muted">Loading…</p></main>
+    <footer>Payments happen on Venmo, not on this site. · <a href="/privacy">Privacy</a></footer>
+  </div>
+  <script src="/admin.js"></script>
+  <script>
+    fetch('/api/fantasy').then((r) => r.json()).then((d) => {
+      const c = d.commissioner, p = d.payment, note = `${d.title} ${d.season}`.trim();
+      const link = (n) => venmoUrl(c.venmo, n, note);
+      document.getElementById('main').innerHTML = `<section class="hero" style="--c:#7a5c1e"><div class="cup">🏆</div><div><h1>${esc(d.title)}</h1><p>${esc([d.season && d.season + ' season.', d.intro].filter(Boolean).join(' '))}</p></div></section>
+        <div class="cols">
+          <section class="card"><h2>The league</h2><p>Scores, standings and rosters are on Yahoo. You'll need to be signed in as a league member.</p>${d.leagueUrl ? `<a class="btn" href="${esc(d.leagueUrl)}" target="_blank" rel="noopener">Open the league on Yahoo</a>` : ''}</section>
+          ${c.venmo ? `<section class="card"><h2>Pay the commissioner</h2><p>${esc(p.text)}</p><div class="amts">${p.amounts.map((n) => `<a class="btn venmo" href="${esc(link(n))}" target="_blank" rel="noopener">${fmtMoney(n)}</a>`).join('')}</div>
+            <form class="other" id="other"><input type="number" min="${p.min}" max="${p.max}" step="1" required placeholder="Other, $${p.min} to $${p.max}" aria-label="Other amount"><button class="venmo">Pay</button></form>
+            <p class="muted" style="font-size:13px;margin:12px 0 0">Opens Venmo to pay ${esc(c.name)}, <strong>@${esc(c.venmo)}</strong>. Check the name before you send.</p></section>` : ''}
+        </div>`;
+      const f = document.getElementById('other');
+      if (f) f.onsubmit = (e) => { e.preventDefault(); window.open(link(Number(f.querySelector('input').value)), '_blank', 'noopener'); };
+    }).catch(() => { document.getElementById('main').innerHTML = '<p class="error">This page could not load. Refresh to try again.</p>'; });
+  </script>
+</body>
+</html>

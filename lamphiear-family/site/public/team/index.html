@@ -14,12 +14,8 @@
     .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 24px 0; }
     .player { --c: #e0a030; display: block; text-align: center; text-decoration: none; color: #fff; border-radius: 22px; padding: 30px 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 80%, #fff 0%), color-mix(in srgb, var(--c) 45%, #0c2a52)); transition: transform .15s; }
     .player:hover { transform: translateY(-4px); }
-    .player .em { font-size: 74px; line-height: 1.15; } .player .nm { font-size: 30px; font-weight: 800; }
+    .player .em { font-size: 74px; line-height: 1.15; } .player .em img { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; } .player .nm { font-size: 30px; font-weight: 800; }
     .livePill { display: inline-block; background: #d92d20; color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 12px; font-size: 14px; }
-    .hero { --c: #e0a030; border-radius: 24px; padding: 28px; margin: 12px 0 18px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; color: #fff; background: linear-gradient(120deg, color-mix(in srgb, var(--c) 62%, #0c2a52), #123a6a); }
-    .hero .em { font-size: 92px; line-height: 1; } .hero h1 { font-size: clamp(36px, 7vw, 56px); margin: 0; } .hero p { margin: 4px 0 8px; font-size: 18px; }
-    .hero .pill { background: rgba(255, 255, 255, .2); color: #fff; margin: 0 6px 4px 0; }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; }
     .card h2 { margin: 0 0 10px; text-transform: none; letter-spacing: 0; font-size: 19px; color: var(--text); }
     .card ul { margin: 0; padding-left: 20px; } .card li { margin-bottom: 6px; }
     .cardHead { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
@@ -28,9 +24,6 @@
     .lines > div:first-child { border-top: 0; }
     .big { display: flex; gap: 28px; margin-bottom: 6px; } .big b { display: block; font-size: 30px; line-height: 1.2; }
     .when { font-weight: 700; } .score { font-weight: 800; text-align: right; }
-    .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
-    dialog { max-width: 520px !important; max-height: 90vh; overflow-y: auto; }
-    dialog h2 { margin: 0 0 12px; text-transform: none; letter-spacing: 0; color: var(--text); }
   </style>
 </head>
 <body>
@@ -39,9 +32,9 @@
     <main id="main"><p class="muted">Loading…</p></main>
     <footer>Just for family. Please don't share photos or schedules from here. · <a href="/privacy">Privacy</a></footer>
   </div>
-  <dialog id="dlg"></dialog>
   <script src="/admin.js"></script>
   <script src="/account.js"></script>
+  <script src="/people.js"></script>
   <script src="/gallery.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -59,7 +52,7 @@
       $('back').href = slug ? '/team/' : '/'; $('back').textContent = slug ? '← Team' : '← Home';
       if (team.access !== 'ok') gate(); else if (kid) player(kid); else hub(!!slug);
     }
-    const post = async (url, body) => { const r = await fetch('/api/team' + url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'That did not save. Try again.'); return d; };
+    const post = (url, body) => People.post('/api/team' + url, body);
     const act = async (url, body) => { try { await post(url, body); await load(); } catch (e) { alert(e.message); } };
 
     function gate() {
@@ -71,7 +64,8 @@
 
     function hub(missing) {
       $('main').innerHTML = `<h1>Team Lamphiear</h1>${missing ? '<p class="error">There is no page by that name.</p>' : ''}
-        <div class="players">${team.kids.map((k) => `<a class="player" style="--c:${esc(k.color)}" href="/team/${esc(k.id)}"><div class="em">${esc(k.emoji)}</div><div class="nm">${esc(k.name)}</div>${k.sports.length ? `<div>${esc(k.sports.join(' · '))}</div>` : ''}${k.watch.live ? '<span class="livePill">LIVE NOW</span>' : ''}</a>`).join('') || '<p class="muted">No pages yet.</p>'}</div>
+        <div class="players">${team.kids.map((k) => `<a class="player" style="--c:${esc(k.color)}" href="/team/${esc(k.id)}"><div class="em">${People.face(k)}</div><div class="nm">${esc(k.name)}</div>${k.sports.length ? `<div>${esc(k.sports.join(' · '))}</div>` : ''}${k.watch.live ? '<span class="livePill">LIVE NOW</span>' : ''}</a>`).join('') || '<p class="muted">No pages yet.</p>'}</div>
+        <p><a class="btn" href="/album/">🖼️ Open the Family Album</a></p>
         ${team.admin ? `<div class="cols"><section class="card"><h2>Add a page</h2><form id="addKid"><label>First name<input name="name" maxlength="30" required></label><button>Create page</button></form></section>
           <section class="card"><h2>Who can see these pages</h2><p class="muted" style="margin-top:0">You, plus the Google accounts listed here.</p><div class="lines">${team.emails.map((e) => `<div><span>${esc(e)}</span><button class="danger small" data-remove="${esc(e)}">Remove</button></div>`).join('')}</div>
           <form id="addMail" style="margin-top:12px"><label>Google email<input name="email" type="email" required></label><button>Add</button></form></section></div>` : ''}`;
@@ -93,20 +87,23 @@
       const growth = k.growth.length ? `<div class="big">${last('height') ? `<span><b>${feet(last('height'))}</b><span class="muted">tall</span></span>` : ''}${last('weight') ? `<span><b>${last('weight')} lb</b><span class="muted">weight</span></span>` : ''}</div>
         <div class="lines">${[...k.growth].reverse().slice(0, 12).map((g) => { const prev = [...k.growth].reverse().find((x) => x.date < g.date && x.height); const up = g.height && prev ? +(g.height - prev.height).toFixed(2) : 0;
           return `<div><span>${esc(day(g.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</span><span>${[feet(g.height) + (up > 0 ? ` (+${up}″)` : ''), g.weight && g.weight + ' lb'].filter(Boolean).join(' · ')}${A ? ` <button class="danger small" data-grow="${g.date}" aria-label="Delete">✕</button>` : ''}</span></div>`; }).join('')}</div>` : '';
-      $('main').innerHTML = `<section class="hero" style="--c:${esc(k.color)}"><div class="em">${esc(k.emoji)}</div><div><h1>${esc(k.name)}</h1>${k.tagline ? `<p>${esc(k.tagline)}</p>` : ''}
+      $('main').innerHTML = `<section class="hero" style="--c:${esc(k.color)}"><div class="face">${People.face(k)}</div><div><h1>${esc(k.name)}</h1>${k.tagline ? `<p>${esc(k.tagline)}</p>` : ''}
           ${k.birthday ? `<span class="pill">Age ${age(k.birthday)}</span><span class="pill">🎂 ${esc(day(k.birthday, { month: 'long', day: 'numeric' }))}</span>` : ''}${k.sports.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div></section>
-        ${A ? `<div class="tools"><button id="edit">Edit page</button><button class="secondary" id="live">${k.watch.live ? 'End live' : 'Go live'}</button></div>` : ''}
+        ${A ? `<div class="tools"><button id="edit">Edit page</button><button class="secondary" id="photo">Change photo</button><button class="secondary" id="live">${k.watch.live ? 'End live' : 'Go live'}</button></div>` : ''}
         ${k.watch.live ? `<section class="card" style="margin-bottom:16px;border-color:#d92d20"><span class="livePill">LIVE NOW</span> <strong>${esc(k.name)} is playing.</strong> <a class="btn" style="margin-left:8px" href="${esc(k.watch.url)}" target="_blank" rel="noopener noreferrer">Watch the game</a></section>` : ''}
         <div class="cols">
           ${card('Next games', upcoming.length ? `<div class="lines">${upcoming.map(game).join('')}</div>` : '', '<button class="secondary small" data-game="">Add game</button>')}
           ${card('Results', past.length ? `<div class="lines">${past.slice(0, 15).map(game).join('')}</div>` : '')}
           ${card('Season stats', k.stats.length ? pairs(k.stats) : '')}
           ${card('Growth chart', growth, '<button class="secondary small" id="grow">Add</button>')}
+          ${card(esc(k.projectsTitle || k.name + "'s Projects"), k.projects.length ? People.projects(k.projects) : '')}
+          ${k.parent ? People.treats(k.parent.name, k.parent.venmo, team.treats, k.name) : ''}
           ${card('Hobbies', bullets(k.hobbies))}${card('Favorites', k.favorites.length ? pairs(k.favorites) : '')}${card('Fun facts', bullets(k.facts))}
         </div><div id="photos"></div>`;
       if (k.hasAlbum) { $('photos').innerHTML = '<h2>Photos</h2><div id="album"><p class="muted">Loading photos…</p></div>'; Gallery.show(`/api/team/kid/${k.id}/album`, $('album')); }
       if (!A) return;
       $('edit').onclick = () => editPage(k, base);
+      $('photo').onclick = () => People.pickPhoto('/api/team' + base + '/photo', load);
       $('live').onclick = () => act(base + '/live', { live: !k.watch.live });
       $('grow').onclick = () => form('Add a measurement', `<label>Date<input name="date" type="date" required value="${t}"></label><div class="row"><label>Height (inches)<input name="height" type="number" step="any" min="1" max="96"></label><label>Weight (pounds)<input name="weight" type="number" step="any" min="1" max="500"></label></div>`, (f) => post(base + '/growth', Object.fromEntries(f)));
       document.querySelectorAll('[data-grow]').forEach((b) => (b.onclick = () => confirm('Delete this measurement?') && act(base + '/growth/delete', { date: b.dataset.grow })));
@@ -119,27 +116,19 @@
     }
 
     // ---------- editing ----------
-    function form(title, fields, onSave, onDelete) {
-      const d = $('dlg');
-      d.innerHTML = `<form><h2>${esc(title)}</h2>${fields}<p class="error" role="alert"></p><div class="row"><button type="button" class="secondary" data-x>Cancel</button>${onDelete ? '<button type="button" class="danger" data-del>Delete</button>' : ''}<button>Save</button></div></form>`;
-      const run = async (fn) => { try { await fn(); d.close(); await load(); } catch (e) { d.querySelector('.error').textContent = e.message; } };
-      d.querySelector('[data-x]').onclick = () => d.close();
-      if (onDelete) d.querySelector('[data-del]').onclick = () => confirm('Delete this for good?') && run(onDelete);
-      d.querySelector('form').onsubmit = (e) => { e.preventDefault(); run(() => onSave(new FormData(e.target))); };
-      d.showModal();
-    }
+    const form = (title, fields, onSave, onDelete) => People.form(title, fields, onSave, onDelete, load);
     function editPage(k, base) {
-      const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-      const toPairs = (s) => lines(s).map((l) => { const i = l.indexOf(':'); return { label: i < 0 ? l : l.slice(0, i), value: i < 0 ? '' : l.slice(i + 1) }; });
-      const fromPairs = (l) => esc(l.map((p) => p.label + ': ' + p.value).join('\n'));
-      const area = (n, l, v, ph) => `<label>${l}<textarea name="${n}" rows="3" placeholder="${esc(ph)}">${v}</textarea></label>`;
+      const { lines, toPairs, fromPairs, area } = People;
       form('Edit ' + k.name, `<div class="row"><label>Name<input name="name" maxlength="30" required value="${esc(k.name)}"></label><label>Emoji<input name="emoji" maxlength="12" value="${esc(k.emoji)}"></label><label>Color<input name="color" type="color" style="height:42px" value="${esc(k.color)}"></label></div>
         <label>Tagline<input name="tagline" maxlength="120" value="${esc(k.tagline)}"></label><label>Birthday<input name="birthday" type="date" value="${esc(k.birthday)}"></label>
         <label>Sports, separated by commas<input name="sports" value="${esc(k.sports.join(', '))}"></label>
         ${area('hobbies', 'Hobbies, one per line', esc(k.hobbies.join('\n')), '')}${area('favorites', 'Favorites, one per line', fromPairs(k.favorites), 'Food: Pizza')}${area('stats', 'Season stats, one per line', fromPairs(k.stats), 'Goals: 4')}${area('facts', 'Fun facts, one per line', esc(k.facts.join('\n')), '')}
         <label>Live game link<input name="watchUrl" type="url" placeholder="https://" value="${esc(k.watch.url)}"></label>
-        <label>Immich album share link<input name="albumShare" maxlength="300" value="${esc(k.albumShare)}"></label><label>Album link password${k.albumHasPassword ? ' (saved; leave blank to keep)' : ' (if it has one)'}<input name="albumPassword" type="password" autocomplete="new-password"></label>`,
-        (f) => { const b = Object.fromEntries(f); return post(base, { ...b, sports: b.sports.split(','), hobbies: lines(b.hobbies), facts: lines(b.facts), favorites: toPairs(b.favorites), stats: toPairs(b.stats) }); },
+        <label>Projects heading<input name="projectsTitle" maxlength="50" placeholder="${esc(k.name)}'s Projects" value="${esc(k.projectsTitle)}"></label>${area('projects', 'Projects, one per line', fromPairs(k.projects), 'Lego city: Three blocks so far')}
+        <label>Drink buttons pay<select name="treat"><option value="">Nobody (hide them)</option>${team.parents.map((p) => `<option value="${esc(p.id)}"${p.id === k.treat ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        ${People.albumFields(k)}
+        <label style="display:flex;gap:8px;align-items:start"><input name="publicHome" type="checkbox" style="width:auto;margin-top:4px"${k.publicHome ? ' checked' : ''}><span>Show this name and photo on the homepage to everyone, not just signed-in family</span></label>`,
+        (f) => { const b = Object.fromEntries(f); return post(base, { ...b, sports: b.sports.split(','), hobbies: lines(b.hobbies), facts: lines(b.facts), favorites: toPairs(b.favorites), stats: toPairs(b.stats), projects: toPairs(b.projects), publicHome: b.publicHome === 'on' }); },
         async () => { await post(base + '/remove'); location.href = '/team/'; });
     }
 

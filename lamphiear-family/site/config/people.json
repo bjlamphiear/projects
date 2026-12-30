@@ -1,0 +1,37 @@
+{
+  "juniorPilots": 2,
+  "treats": [
+    { "icon": "☕", "name": "Coffee", "amount": 3 },
+    { "icon": "🍺", "name": "Beer", "amount": 5 },
+    { "icon": "🍷", "name": "Wine", "amount": 10 }
+  ],
+  "adults": [
+    {
+      "id": "bl", "name": "BL", "kidsCall": "Dad", "emoji": "🧔", "color": "#d9632f", "venmo": "Brian-Lamphiear",
+      "tagline": "Dad, chicken keeper and serial tinkerer.",
+      "voron": true, "blog": true,
+      "links": [
+        { "name": "Super Bowl Squares", "description": "Pick your squares for the big game", "url": "/squares/", "icon": "🏈" },
+        { "name": "Fantasy Football", "description": "The league, and paying up", "url": "/fantasy/", "icon": "🏆" },
+        { "name": "Shop", "description": "Handmade with the xTool, Voron and Siser", "url": "/shop/", "icon": "🛍️" }
+      ]
+    },
+    {
+      "id": "lindz", "name": "Lindz", "kidsCall": "Mom", "emoji": "👩", "color": "#4f9d97", "venmo": "Linzy-Mae",
+      "tagline": "Mom, dental hygienist and owner of Polished.",
+      "business": {
+        "title": "Polished Mobile Dental Hygiene",
+        "motto": "Bringing more smiles to the world, one patient at a time.",
+        "text": "Lindz brings dental hygiene care to people who have trouble getting to a dental office: at home, in care facilities, and for special needs patients of all ages.",
+        "facts": ["Fairfield, Suisun City, Vacaville, Napa, Benicia and nearby, with no travel fee", "Monday to Friday, 8 AM to 6 PM"],
+        "links": [
+          { "name": "Book a visit", "url": "https://polishedrdhap.com/appointment.html" },
+          { "name": "Services", "url": "https://polishedrdhap.com/service.html" },
+          { "name": "Pricing", "url": "https://polishedrdhap.com/pricing.html" },
+          { "name": "Family caregivers", "url": "https://polishedrdhap.com/family-caregivers.html" },
+          { "name": "Instagram", "url": "https://www.instagram.com/polished_rdhap/" }
+        ]
+      }
+    }
+  ]
+}
